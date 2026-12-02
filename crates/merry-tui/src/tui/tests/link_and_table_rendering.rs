@@ -14,7 +14,7 @@ use ratatui::{
 
 #[test]
 fn renderer_hides_inline_markdown_url_and_reveals_destination_on_hover_and_click() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -113,7 +113,7 @@ fn renderer_hides_inline_markdown_url_and_reveals_destination_on_hover_and_click
 
 #[test]
 fn renderer_wraps_long_table_cells_without_truncating_and_keeps_table_links_clickable() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -181,7 +181,7 @@ fn renderer_wraps_long_table_cells_without_truncating_and_keeps_table_links_clic
 
 #[test]
 fn renderer_falls_back_to_stacked_cards_for_many_columns_on_narrow_terminals() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -204,7 +204,7 @@ fn renderer_falls_back_to_stacked_cards_for_many_columns_on_narrow_terminals() {
 
 #[test]
 fn renderer_makes_plain_urls_clickable_across_punctuation_inline_code_code_blocks_and_user_turns() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -270,7 +270,7 @@ fn renderer_makes_plain_urls_clickable_across_punctuation_inline_code_code_block
 
 #[test]
 fn renderer_shows_warning_tooltip_for_non_http_links() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

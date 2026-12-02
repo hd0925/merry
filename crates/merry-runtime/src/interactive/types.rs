@@ -121,4 +121,6 @@ pub enum InteractiveError {
     SessionSaveRequiresIdle,
     #[error("context compaction requires an idle interactive boundary")]
     CompactRequiresIdle,
+    #[error("session recap requires an idle interactive boundary")]
+    RecapRequiresIdle,
 }

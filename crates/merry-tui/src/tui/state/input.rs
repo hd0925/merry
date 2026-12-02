@@ -121,6 +121,8 @@ impl TuiState {
     pub(crate) fn take_input_for_submit(&mut self) -> Option<TuiSubmission> {
         self.completion_menu = None;
         self.pending_empty_input_quit = false;
+        self.dismiss_next_step_hint();
+        self.retire_startup_banner();
         match self.input.take_submission() {
             Ok(submission) => submission,
             Err(error) => {

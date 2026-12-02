@@ -34,7 +34,7 @@ fn theme_has_required_semantic_color_slots() {
 
 #[test]
 fn renderer_makes_diagnostic_code_and_reason_visible_in_the_timeline() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -68,7 +68,7 @@ fn renderer_applies_configured_semantic_theme_colors() {
         ..crate::config::TuiThemeToml::default()
     })
     .expect("theme config should validate");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -135,7 +135,7 @@ fn renderer_applies_configured_semantic_theme_colors() {
 
 #[test]
 fn renderer_uses_colored_header_bar_and_branded_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -181,7 +181,7 @@ fn renderer_uses_colored_header_bar_and_branded_input() {
 
 #[test]
 fn renderer_highlights_inline_code_spans() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -215,7 +215,7 @@ fn renderer_preserves_historical_emphasis_across_user_and_assistant_text() {
             ..crate::config::TuiThemeToml::default()
         })
         .expect("theme config should validate");
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "gpt-test".to_owned(),
             Keymap::default(),
@@ -262,7 +262,7 @@ fn renderer_preserves_historical_emphasis_across_user_and_assistant_text() {
 
 #[test]
 fn renderer_renders_assistant_markdown_strong_without_markers() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -288,7 +288,7 @@ fn renderer_renders_assistant_markdown_strong_without_markers() {
 
 #[test]
 fn renderer_keeps_plain_assistant_markdown_text_white() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -310,7 +310,7 @@ fn renderer_keeps_plain_assistant_markdown_text_white() {
 
 #[test]
 fn renderer_renders_assistant_markdown_heading_as_title_block() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -336,7 +336,7 @@ fn renderer_renders_assistant_markdown_heading_as_title_block() {
 
 #[test]
 fn renderer_renders_assistant_markdown_table_with_header_and_cells() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -368,7 +368,7 @@ fn renderer_renders_assistant_markdown_table_with_header_and_cells() {
 
 #[test]
 fn renderer_renders_assistant_markdown_strikethrough_as_muted_crossed_text() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -394,7 +394,7 @@ fn renderer_renders_assistant_markdown_strikethrough_as_muted_crossed_text() {
 
 #[test]
 fn renderer_prefixes_wrapped_assistant_markdown_block_quotes() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -424,7 +424,7 @@ fn renderer_prefixes_wrapped_assistant_markdown_block_quotes() {
 
 #[test]
 fn renderer_preserves_assistant_message_newlines() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -443,7 +443,7 @@ fn renderer_preserves_assistant_message_newlines() {
 
 #[test]
 fn renderer_renders_assistant_fenced_code_blocks_without_fence_markers() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -473,7 +473,7 @@ fn renderer_renders_assistant_fenced_code_blocks_without_fence_markers() {
 
 #[test]
 fn renderer_repeats_code_rail_on_wrapped_visual_lines() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -494,7 +494,7 @@ fn renderer_repeats_code_rail_on_wrapped_visual_lines() {
 
 #[test]
 fn renderer_keeps_inline_code_atomic_when_wrapping_assistant_text() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -511,7 +511,7 @@ fn renderer_keeps_inline_code_atomic_when_wrapping_assistant_text() {
 
 #[test]
 fn renderer_wraps_assistant_text_on_word_boundaries() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -530,7 +530,7 @@ fn renderer_wraps_assistant_text_on_word_boundaries() {
 
 #[test]
 fn renderer_uses_user_turn_card_instead_of_dashed_assistant_separator() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -558,7 +558,7 @@ fn renderer_uses_user_turn_card_instead_of_dashed_assistant_separator() {
 
 #[test]
 fn markdown_list_continuation_lines_keep_hanging_indent_and_multiline_gap() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -597,7 +597,7 @@ fn markdown_list_continuation_lines_keep_hanging_indent_and_multiline_gap() {
 
 #[test]
 fn composer_renders_horizontal_padding_surface_and_prompt() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -627,7 +627,7 @@ fn header_respects_configured_items_including_cache_and_rate() {
     use crate::config::HeaderItemKind;
     use merry::events::{ContextWindowSource, ModelUsage, SessionUsage, UsageContextWindow};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -666,7 +666,7 @@ fn header_respects_configured_items_including_cache_and_rate() {
 
 #[test]
 fn markdown_renders_block_gaps_heading_hierarchy_and_code_card_header() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

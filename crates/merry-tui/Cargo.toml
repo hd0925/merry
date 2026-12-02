@@ -10,6 +10,7 @@ readme = "../../README.md"
 keywords.workspace = true
 categories.workspace = true
 description = "Interactive ratatui terminal UI library and virtual terminal driver for Merry."
+build = "build.rs"
 
 [features]
 default = [

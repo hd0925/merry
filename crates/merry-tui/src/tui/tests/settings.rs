@@ -34,7 +34,7 @@ fn select_setting(state: &mut TuiState, item: SettingItem) {
 
 #[test]
 fn settings_cycles_code_theme_without_leaking_keys_to_chat_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -64,7 +64,7 @@ fn settings_cycles_code_theme_without_leaking_keys_to_chat_input() {
 
 #[test]
 fn settings_reasoning_change_applies_to_the_current_runtime() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -115,7 +115,7 @@ fn settings_reasoning_change_applies_to_the_current_runtime() {
 fn settings_reasoning_picker_accepts_custom_provider_value_and_filters_presets() {
     use crate::tui::provider_selection::{ModelPickerTarget, ReasoningBindingTarget};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -176,7 +176,7 @@ fn settings_reasoning_picker_accepts_custom_provider_value_and_filters_presets()
 
 #[test]
 fn settings_reasoning_display_and_picker_follow_the_selected_provider() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -217,7 +217,7 @@ fn settings_reasoning_display_and_picker_follow_the_selected_provider() {
 
 #[test]
 fn settings_context_window_editor_applies_to_the_current_runtime() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -247,7 +247,7 @@ fn settings_context_window_editor_applies_to_the_current_runtime() {
 
 #[test]
 fn settings_context_window_editor_rejects_zero() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -277,7 +277,7 @@ fn settings_context_window_editor_rejects_zero() {
 
 #[test]
 fn settings_compaction_change_applies_to_the_current_runtime() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -304,7 +304,7 @@ fn settings_compaction_change_applies_to_the_current_runtime() {
 fn settings_active_model_opens_searchable_editable_picker_and_context_window_owns_cursor() {
     use crate::tui::{provider_overlay::ModelListItem, provider_selection::ModelPickerTarget};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -396,7 +396,7 @@ fn settings_active_model_opens_searchable_editable_picker_and_context_window_own
 
 #[test]
 fn settings_keep_the_selected_row_visible_in_a_short_terminal() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -417,7 +417,7 @@ fn ui_theme_and_transparent_bg_update_active_theme_live_and_reset() {
         ..crate::config::TuiThemeToml::default()
     })
     .expect("configured theme should parse");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

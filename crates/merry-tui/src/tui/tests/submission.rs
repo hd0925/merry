@@ -8,7 +8,7 @@ use crate::tui::{
 
 #[test]
 fn controller_submit_next_takes_input_text() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -26,7 +26,7 @@ fn controller_submit_next_takes_input_text() {
 
 #[test]
 fn controller_submit_next_preserves_multiline_input_text() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -46,7 +46,7 @@ fn controller_submit_next_preserves_multiline_input_text() {
 
 #[test]
 fn controller_submit_carries_images_and_records_text_only_history() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -80,7 +80,7 @@ fn controller_submit_carries_images_and_records_text_only_history() {
 
 #[test]
 fn controller_submit_records_shell_like_input_history() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -124,7 +124,7 @@ fn controller_submit_records_shell_like_input_history() {
 
 #[test]
 fn controller_history_restores_unsent_draft() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -153,7 +153,7 @@ fn controller_history_restores_unsent_draft() {
 
 #[test]
 fn controller_empty_submit_does_nothing() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -167,7 +167,7 @@ fn controller_empty_submit_does_nothing() {
 
 #[test]
 fn controller_submit_immediately_exits_review_mode_and_submits_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -201,7 +201,7 @@ fn controller_submit_exits_scrolled_review_and_jumps_to_bottom_when_idle_or_runn
     use merry::events::InteractiveRunState;
     use ratatui::layout::Size;
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -258,7 +258,7 @@ fn controller_submit_while_following_latest_keeps_turn_scroll_animation() {
     use crate::tui::{controller::project_local_effect, render::prepare_viewport};
     use ratatui::layout::Size;
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -289,7 +289,7 @@ fn controller_empty_enter_and_idle_esc_exit_scrolled_review_to_latest() {
     use crate::tui::render::prepare_viewport;
     use ratatui::layout::Size;
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

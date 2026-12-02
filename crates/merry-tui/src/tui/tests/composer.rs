@@ -3,12 +3,14 @@ use crate::tui::{
     controller::{ControllerEffect, handle_key_event},
     input::TextInput,
     keymap::Keymap,
+    projector::TuiProjector,
     render::render_to_text,
     state::TuiState,
+    tests::source,
     theme::TuiTheme,
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use merry::events::SkillMetadata;
+use merry::events::{RuntimeEvent, SkillMetadata};
 use std::{fs, path::PathBuf};
 
 #[test]
@@ -335,7 +337,7 @@ fn path_completion_supports_absolute_paths_directory_drilldown_and_parent_relati
     fs::write(external.join("notes.md"), "").expect("write notes.md");
 
     let external_abs = external.to_string_lossy().replace('\\', "/");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         workspace,
         "model".to_owned(),
         Keymap::default(),
@@ -403,7 +405,7 @@ fn path_completion_escapes_spaces_and_continues_drilling_into_spaced_directories
     fs::write(spaced_ext_dir.join("hello world.txt"), "").expect("write external spaced file");
 
     let external_abs = external.to_string_lossy().replace('\\', "/");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         workspace,
         "model".to_owned(),
         Keymap::default(),
@@ -467,7 +469,7 @@ fn path_completion_escapes_spaces_and_continues_drilling_into_spaced_directories
 
 #[test]
 fn controller_accepts_completion_before_submit() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         std::env::current_dir().expect("cwd"),
         "model".to_owned(),
         Keymap::default(),
@@ -487,7 +489,7 @@ fn controller_accepts_completion_before_submit() {
 
 #[test]
 fn controller_tab_accepts_completion_like_shells() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         std::env::current_dir().expect("cwd"),
         "model".to_owned(),
         Keymap::default(),
@@ -506,7 +508,7 @@ fn controller_moves_completion_selection_with_arrows() {
     let temp = tempfile::tempdir().expect("tempdir");
     fs::write(temp.path().join("alpha.rs"), "").expect("write alpha");
     fs::write(temp.path().join("beta.rs"), "").expect("write beta");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         temp.path().to_path_buf(),
         "model".to_owned(),
         Keymap::default(),
@@ -525,7 +527,7 @@ fn controller_moves_completion_selection_with_arrows() {
 
 #[test]
 fn renderer_shows_completion_candidates_above_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         std::env::current_dir().expect("cwd"),
         "model".to_owned(),
         Keymap::default(),
@@ -551,7 +553,7 @@ fn renderer_shows_skill_completion_descriptions() {
         PathBuf::from("/skills"),
     )
     .expect("valid skill");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         std::env::current_dir().expect("cwd"),
         "model".to_owned(),
         Keymap::default(),
@@ -678,7 +680,7 @@ fn wrapped_input_up_down_follows_the_visible_rows() {
 
 #[test]
 fn up_on_the_first_input_row_recalls_history() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "model".to_owned(),
         Keymap::default(),
@@ -704,7 +706,7 @@ fn up_on_the_first_input_row_recalls_history() {
 
 #[test]
 fn controller_supports_select_all_copy_cut_esc_deselect_and_shift_enter() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "model".to_owned(),
         Keymap::default(),
@@ -783,7 +785,7 @@ fn composer_renders_selection_highlight_and_supports_mouse_click_and_drag() {
     };
     use ratatui::layout::{Position, Size};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "model".to_owned(),
         Keymap::default(),
@@ -838,4 +840,148 @@ fn composer_renders_selection_highlight_and_supports_mouse_click_and_drag() {
     );
     handle_mouse_input(MouseInput::Up(Position::new(hx + 5, hy)), size, &mut state);
     assert_eq!(state.selected_input_text().as_deref(), Some("llo"));
+}
+
+#[test]
+fn a_recap_never_becomes_the_composer_hint() {
+    let mut state = new_composer_state();
+    let mut projector = TuiProjector::default();
+    projector.apply(
+        recap("改完了 parser 的两个入口，下一步跑全量测试。"),
+        &mut state,
+    );
+
+    assert!(
+        state.next_step_hint().is_none(),
+        "the recap states where the work stands; the composer hint is a separate suggestion"
+    );
+    assert!(
+        matches!(
+            state.timeline().last(),
+            Some(crate::tui::state::TimelineItem::Recap { .. })
+        ),
+        "the recap still renders as its own timeline line"
+    );
+    assert!(
+        !render_to_text(&state, 100, 20).contains(HINT_MARKER),
+        "an empty composer must not repeat the recap as a suggestion"
+    );
+}
+
+#[test]
+fn composer_shows_the_next_step_suggestion_only_while_the_draft_is_empty() {
+    let mut state = new_composer_state();
+    let mut projector = TuiProjector::default();
+    let hint = "run the full suite";
+    projector.apply(next_step(hint), &mut state);
+
+    let idle = render_to_text(&state, 100, 20);
+    assert!(idle.contains(HINT_MARKER), "{idle}");
+    assert!(idle.contains("run the full suite"), "{idle}");
+    assert!(!idle.contains("Message Merry…"));
+
+    state.insert_input_str("next");
+    let drafting = render_to_text(&state, 100, 20);
+    assert!(!drafting.contains(HINT_MARKER));
+
+    state.clear_input();
+    let cleared = render_to_text(&state, 100, 20);
+    assert!(cleared.contains(HINT_MARKER));
+    assert!(cleared.contains("run the full suite"));
+}
+
+#[test]
+fn tab_turns_the_visible_hint_into_the_draft() {
+    let mut state = new_composer_state();
+    let mut projector = TuiProjector::default();
+    projector.apply(next_step("跑全量测试"), &mut state);
+
+    let effect = handle_key_event(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE), &mut state);
+
+    assert_eq!(effect, ControllerEffect::None);
+    assert_eq!(
+        state.input_text(),
+        "跑全量测试",
+        "Tab fills the suggestion into the composer so Enter can send it"
+    );
+    assert_eq!(
+        state.next_step_hint(),
+        Some(crate::tui::state::NextStepHint::Dismissed),
+        "the placeholder must yield once the sentence is real draft text"
+    );
+}
+
+#[test]
+fn tab_without_a_hint_keeps_accepting_the_open_completion_menu() {
+    let mut state = new_composer_state();
+    state.set_completion_skills(Vec::new());
+    state.insert_input_str("edit @Cargo");
+
+    handle_key_event(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE), &mut state);
+
+    assert_eq!(
+        state.input_text(),
+        "edit @Cargo.toml ",
+        "an explicit trigger still completes first"
+    );
+}
+
+#[test]
+fn sending_a_turn_retires_the_next_step_for_the_rest_of_the_session() {
+    let mut state = new_composer_state();
+    let mut projector = TuiProjector::default();
+    projector.apply(next_step("跑全量测试"), &mut state);
+
+    assert!(state.next_step_hint().is_some());
+    state.insert_input_str("继续");
+    assert!(state.take_input_for_submit().is_some());
+    assert!(state.next_step_hint().is_none());
+
+    let empty = render_to_text(&state, 100, 20);
+    assert!(!empty.contains("跑全量测试"));
+    assert!(empty.contains("Message Merry…"));
+}
+
+#[test]
+fn a_newer_next_step_replaces_the_retired_hint() {
+    let mut state = new_composer_state();
+    let mut projector = TuiProjector::default();
+    projector.apply(next_step("跑全量测试"), &mut state);
+    state.dismiss_next_step_hint();
+
+    projector.apply(next_step("准备 PR"), &mut state);
+
+    assert!(matches!(
+        state.next_step_hint(),
+        Some(crate::tui::state::NextStepHint::Accepted(text)) if text == "准备 PR"
+    ));
+}
+
+fn new_composer_state() -> TuiState {
+    TuiState::new_legacy(
+        std::env::current_dir().expect("cwd"),
+        "model".to_owned(),
+        Keymap::default(),
+        TuiTheme::default(),
+    )
+}
+
+/// The marker `render_composer_suggestion` puts before the recap line.
+///
+/// Wide characters occupy two buffer cells, so `render_to_text` inserts a space
+/// between them and the rendered text never contains the raw hint sentence.
+const HINT_MARKER: &str = "↳";
+
+fn recap(text: &str) -> RuntimeEvent {
+    RuntimeEvent::SessionRecap {
+        text: text.to_owned(),
+        source: source(),
+    }
+}
+
+fn next_step(text: &str) -> RuntimeEvent {
+    RuntimeEvent::NextStepSuggestion {
+        text: text.to_owned(),
+        source: source(),
+    }
 }

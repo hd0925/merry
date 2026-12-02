@@ -423,7 +423,8 @@ async fn run_with_herdr(options: TuiRunOptions<'_>, herdr: &HerdrReporter) -> Re
             "Provider setup".to_owned(),
             keymap.clone(),
             configured_theme.clone(),
-        );
+        )
+        .with_startup_banner(false);
         setup_state.configure_preferences(preferences.clone(), settings_defaults.clone());
         let Some(configured) = provider_setup::run_provider_setup(
             &mut terminal,
@@ -627,6 +628,7 @@ async fn hydrate_tui_state(
         ctx.keymap.clone(),
         ctx.configured_theme.clone(),
     )
+    .with_startup_banner(ui_config.startup_banner)
     .with_successful_command_output(ui_config.show_successful_command_output)
     .with_copy_button_position(ui_config.copy_button_position)
     .with_mouse_scroll_lines(ui_config.mouse_scroll_lines)
@@ -639,6 +641,7 @@ async fn hydrate_tui_state(
     state.set_reasoning_effort_label(session.reasoning_effort_label.clone());
     state.set_completion_skills(session.skills.clone());
     state.configure_preferences(ctx.preferences.clone(), ctx.settings_defaults.clone());
+    state.set_session_topic(session.metadata.topic.clone());
     let plan_snapshot = session.plan_session_snapshot().await;
     let plan_docs = session.plan_documents().await;
     state.plan_mut().hydrate(plan_snapshot, plan_docs);
@@ -671,6 +674,13 @@ async fn hydrate_tui_state(
             title: "New session".to_owned(),
             detail: session.metadata.session_id.as_str().to_owned(),
         });
+    }
+    // A brand-new session starts with the logo card. A resumed one already has
+    // the prior conversation on screen, so it keeps the banner out of the way.
+    if session.resumed {
+        state.retire_startup_banner();
+    } else {
+        state.show_startup_banner();
     }
     if !session.resumed
         && let Some((kind, old_id, old_dir)) = pending_resume_hint.take()

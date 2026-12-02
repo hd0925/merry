@@ -844,9 +844,30 @@ impl TuiRuntimeSession {
     }
 
     async fn apply_generated_topic(&mut self) {
+        if self.metadata.topic_renamed {
+            return;
+        }
         if let Some(topic) = self.session.handle().session_topic().await {
             self.metadata.topic = Some(topic);
         }
+    }
+
+    /// Replaces the session name with one the person chose and persists it.
+    ///
+    /// The metadata is only mutated once the write succeeds, so an IO failure
+    /// leaves the in-memory name and the stored name in agreement. The
+    /// `topic_renamed` flag makes later generated topics and save-on-exit keep
+    /// the chosen name.
+    pub(crate) async fn rename_session(&mut self, topic: String) -> Result<String, CliError> {
+        let trimmed = topic.trim();
+        let mut renamed = self.metadata.clone();
+        renamed.topic = Some(trimmed.to_owned());
+        renamed.topic_renamed = true;
+        renamed.mark_active(now_unix_ms());
+        write_session_metadata(&self.session_store, &renamed).await?;
+        self.metadata = renamed;
+        self.metadata_written = true;
+        Ok(trimmed.to_owned())
     }
 
     pub(crate) async fn session_transcript(&self) -> Result<Vec<SessionTranscriptItem>, CliError> {

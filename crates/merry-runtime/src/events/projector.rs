@@ -50,6 +50,12 @@ impl RuntimeEventProjector {
                 covered_history_item_count,
                 source,
             })),
+            RuntimeJournalPayload::SessionRecap { text } => {
+                Ok(Some(RuntimeEvent::SessionRecap { text, source }))
+            }
+            RuntimeJournalPayload::NextStepSuggestion { text } => {
+                Ok(Some(RuntimeEvent::NextStepSuggestion { text, source }))
+            }
             RuntimeJournalPayload::SessionUsageUpdated { usage } => {
                 Ok(Some(RuntimeEvent::UsageUpdated { usage, source }))
             }

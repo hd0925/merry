@@ -9,6 +9,18 @@ const TOOL_PREVIEW_MAX_LINE_CHARS: usize = 180;
 /// Maximum diff lines stored and rendered per file in a timeline patch preview.
 pub(crate) const MAX_EXPANDED_PATCH_LINES: usize = 60;
 
+/// Whether the empty composer may show the recap's next step as its prompt.
+///
+/// The hint is display-only: it never enters the transcript, so it cannot steer
+/// the next turn and costs no prompt tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NextStepHint<'a> {
+    /// Show the suggested next step in the empty composer.
+    Accepted(&'a str),
+    /// The suggestion was already used for this turn.
+    Dismissed,
+}
+
 /// A bounded display preview; complete tool output remains in the runtime transcript.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ToolOutputPreview {
@@ -98,6 +110,16 @@ impl LiveCommandOutput {
         }
         self.lines.push(line);
     }
+}
+
+/// What an active tool call is doing, used for the status-bar phase label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ToolActivity {
+    Reading,
+    Searching,
+    Editing,
+    Running,
+    Other,
 }
 
 /// Projects command lifecycle events without owning process execution or runtime state.
@@ -262,6 +284,10 @@ pub(crate) enum TimelineItem {
         title: String,
         detail: String,
     },
+    /// One display-only session recap line shown at a turn boundary.
+    Recap {
+        text: String,
+    },
     Command {
         view: CommandView,
     },
@@ -269,6 +295,7 @@ pub(crate) enum TimelineItem {
     /// Shares the same spinner, soft lavender-pink flow shimmer, and single-line
     /// collapse behavior as running shell commands.
     ToolRunning {
+        activity: ToolActivity,
         title: String,
         detail: String,
         started_at: Instant,

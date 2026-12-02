@@ -123,6 +123,7 @@ mod settings;
 mod settings_permissions;
 mod settings_workbench;
 
+mod startup_banner;
 mod status_usage;
 mod sticky_user;
 

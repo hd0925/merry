@@ -19,7 +19,7 @@ use ratatui::{Terminal, backend::TestBackend};
 use std::sync::Arc;
 
 fn state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -1239,4 +1239,110 @@ fn copy_slash_command_copies_latest_assistant_response_and_handles_empty_or_over
         handle_key_action(KeyAction::Submit, &mut oversized),
         ControllerEffect::CopyTextTooLarge
     );
+}
+
+#[test]
+fn rename_command_emits_the_trimmed_single_line_name() {
+    let mut state = state();
+    state.insert_input_str("/rename   Investigate   Ark   drop  ");
+
+    let effect = crate::tui::command_controller::slash_input_effect(&mut state)
+        .expect("rename should produce an effect");
+
+    assert!(
+        matches!(
+            &effect,
+            ControllerEffect::RenameSession { topic } if topic == "Investigate Ark drop"
+        ),
+        "the name must be collapsed before it reaches meta.json: {effect:?}"
+    );
+}
+
+#[test]
+fn rename_without_a_name_reports_the_usage_instead_of_renaming() {
+    let mut state = state();
+    state.insert_input_str("/rename ");
+
+    let effect = crate::tui::command_controller::slash_input_effect(&mut state);
+
+    assert!(
+        matches!(effect, Some(ControllerEffect::None)),
+        "a blank name must not rename the session"
+    );
+    assert_timeline_feedback(&state, &["Rename failed", "Usage: /rename <name>"]);
+}
+
+#[test]
+fn welcome_reports_why_the_card_cannot_return_after_a_turn() {
+    let mut state = state();
+    assert!(state.can_show_startup_banner());
+
+    state.insert_input_str("hello");
+    assert!(state.take_input_for_submit().is_some());
+    state.confirm_or_push_user_input("hello".to_owned());
+    assert!(!state.can_show_startup_banner());
+
+    state.insert_input_str("/welcome");
+    let effect = crate::tui::command_controller::slash_input_effect(&mut state)
+        .expect("welcome should still evaluate");
+
+    assert!(
+        matches!(effect, ControllerEffect::None),
+        "an idle session only explains why it cannot show the card: {effect:?}"
+    );
+    assert_timeline_feedback(&state, &["Startup banner unavailable"]);
+}
+
+#[test]
+fn welcome_off_persists_a_disabled_preference() {
+    let mut state = state();
+    state.insert_input_str("/welcome off");
+    let effect = crate::tui::command_controller::slash_input_effect(&mut state)
+        .expect("welcome should still evaluate");
+
+    assert!(matches!(effect, ControllerEffect::None), "{effect:?}");
+    assert_eq!(state.preferences().startup_banner, Some(false));
+    assert!(!state.startup_banner_visible());
+}
+
+#[test]
+fn palette_rename_seeds_an_empty_composer() {
+    let mut state = state();
+    state.open_command_palette();
+
+    let effect = run_palette_command(PaletteCommand::RenameSession, &mut state);
+
+    assert!(
+        state.overlay().is_none(),
+        "selecting the command should return to the composer"
+    );
+    assert_eq!(
+        state.plain_input_text(),
+        Some("/rename "),
+        "the composer should be seeded for the new name"
+    );
+    assert!(
+        matches!(effect, ControllerEffect::None),
+        "the palette must not fail with the usage line before the user types: {effect:?}"
+    );
+}
+
+#[test]
+fn palette_rename_does_not_clobber_an_existing_draft() {
+    let mut state = state();
+    state.insert_input_str("hello");
+    state.open_command_palette();
+
+    let effect = run_palette_command(PaletteCommand::RenameSession, &mut state);
+
+    assert_eq!(
+        state.plain_input_text(),
+        Some("hello"),
+        "an existing draft must survive the palette selection"
+    );
+    assert!(
+        matches!(effect, ControllerEffect::None),
+        "the draft case reports instead of renaming: {effect:?}"
+    );
+    assert_timeline_feedback(&state, &["Rename unavailable"]);
 }

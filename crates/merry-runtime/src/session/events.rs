@@ -48,6 +48,14 @@ impl SessionState {
         })
     }
 
+    pub(crate) fn record_session_recap(&mut self, text: String) -> RuntimeJournalEvent {
+        self.record_event(RuntimeJournalPayload::SessionRecap { text })
+    }
+
+    pub(crate) fn record_next_step_suggestion(&mut self, text: String) -> RuntimeJournalEvent {
+        self.record_event(RuntimeJournalPayload::NextStepSuggestion { text })
+    }
+
     pub(crate) fn record_cancelled(&mut self, diagnostic: ErrorInfo) -> RuntimeJournalEvent {
         self.record_event(RuntimeJournalPayload::Cancelled { diagnostic })
     }

@@ -13,7 +13,7 @@ use merry::events::{
 };
 
 fn state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

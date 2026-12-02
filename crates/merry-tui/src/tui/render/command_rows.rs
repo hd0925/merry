@@ -303,6 +303,7 @@ fn tool_fold(state: &TuiState, item: &TimelineItem, region_width: u16) -> Option
             detail,
             started_at,
             expanded,
+            ..
         } => {
             let line = running_generic_tool_title(state, title, detail, started_at.elapsed());
             command_title_wraps(&line, region_width).then_some(*expanded)

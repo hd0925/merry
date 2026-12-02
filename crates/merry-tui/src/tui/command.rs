@@ -21,7 +21,10 @@ pub(crate) enum PaletteCommand {
     NewSession,
     ResumeSession,
     CompactContext,
+    SessionRecap,
+    Welcome,
     CopyLastResponse,
+    RenameSession,
     SaveSession,
     Quit,
     TogglePlanMode,
@@ -155,6 +158,17 @@ const COMMANDS: &[CommandSpec] = &[
     .with_slash_aliases(&["keys"]),
     CommandSpec::new(PaletteCommand::ShowHelp, "Merry", "Command help", None)
         .with_slash("help", "List slash commands and keys"),
+    CommandSpec::new(
+        PaletteCommand::Welcome,
+        "Display",
+        "Show startup banner",
+        None,
+    )
+    .with_slash_args(
+        "welcome",
+        "[on|off]",
+        "Show the logo card again, or toggle it with on/off",
+    ),
     #[cfg(feature = "web")]
     CommandSpec::new(
         PaletteCommand::OpenSessionInBrowser,
@@ -216,12 +230,27 @@ const COMMANDS: &[CommandSpec] = &[
         "Compact conversation history into a checkpoint",
     ),
     CommandSpec::new(
+        PaletteCommand::SessionRecap,
+        "Session",
+        "Session recap",
+        None,
+    )
+    .hidden_from_palette()
+    .with_slash("recap", "Summarize where this session stands"),
+    CommandSpec::new(
         PaletteCommand::CopyLastResponse,
         "Session",
         "Copy last response",
         None,
     )
     .with_slash("copy", "Copy the latest assistant response"),
+    CommandSpec::new(
+        PaletteCommand::RenameSession,
+        "Session",
+        "Rename session",
+        None,
+    )
+    .with_slash_args("rename", "name", "Rename the current session"),
     CommandSpec::new(
         PaletteCommand::ShowStatus,
         "Session",
@@ -374,7 +403,7 @@ pub(crate) fn match_slash_input(input: &str) -> SlashCommandMatch<'_> {
 
 pub(crate) fn slash_help_body(keymap: &Keymap) -> String {
     let mut lines = vec![
-        "Session   /new (/clear) · /resume · /save · /stop · /exit (/quit)".to_owned(),
+        "Session   /new (/clear) · /resume · /rename · /save · /stop · /exit (/quit)".to_owned(),
         "Context   /compact [focus] · /copy · /status · /tasks · /skills ($skill)".to_owned(),
         "Workflow  /plan [prompt] · /plans · /code-review (/review) · /security-review".to_owned(),
     ];
@@ -435,6 +464,10 @@ mod tests {
         assert_eq!(
             find_slash_exact("compact").map(|command| command.command),
             Some(PaletteCommand::CompactContext)
+        );
+        assert_eq!(
+            find_slash_exact("recap").map(|command| command.command),
+            Some(PaletteCommand::SessionRecap)
         );
         assert_eq!(
             find_slash_exact("copy").map(|command| command.command),

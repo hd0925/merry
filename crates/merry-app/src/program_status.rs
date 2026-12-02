@@ -90,6 +90,15 @@ impl ProgramStatusReport {
         }
     }
 
+    /// Creates a `working` report naming the tool activity in progress.
+    #[must_use]
+    pub fn working_with_message(message: &str) -> Self {
+        Self {
+            state: ProgramStatusState::Working,
+            message: sanitize_message(message),
+        }
+    }
+
     /// Creates a `done` report indicating a turn completed cleanly.
     #[must_use]
     pub fn done() -> Self {
@@ -373,6 +382,14 @@ mod tests {
         assert_eq!(
             format_osc7501_report(&ProgramStatusReport::done()),
             "\x1b]7501;state=done:app=merry\x1b\\"
+        );
+
+        // A named activity rides the existing `working` state as `msg`, so the
+        // vocabulary stays inside the spec instead of inventing state values.
+        let expected_reading = base64::engine::general_purpose::STANDARD.encode("Reading…");
+        assert_eq!(
+            format_osc7501_report(&ProgramStatusReport::working_with_message("Reading…")),
+            format!("\x1b]7501;state=working:app=merry:msg={expected_reading}\x1b\\")
         );
 
         let blocked = ProgramStatusReport::blocked(

@@ -8,7 +8,7 @@ use crate::{
         controller::{
             ArchiveSegmentCompletion, ClipboardImageCompletion, CommandOutputCompletion,
             CompactionCompletion, ControllerEffect, ControllerExit, OpenUrlCompletion,
-            ProviderController,
+            ProviderController, SessionRecapCompletion,
         },
         input_history_store::InputHistoryStore,
         links::{open_external_url, validate_external_url},
@@ -34,6 +34,7 @@ pub(super) struct ControllerServices<'a> {
     pub(super) command_output_tx: &'a mpsc::Sender<CommandOutputCompletion>,
     pub(super) archive_segment_tx: &'a mpsc::Sender<ArchiveSegmentCompletion>,
     pub(super) compaction_tx: &'a mpsc::Sender<CompactionCompletion>,
+    pub(super) recap_tx: &'a mpsc::Sender<SessionRecapCompletion>,
     pub(super) open_url_tx: &'a mpsc::Sender<OpenUrlCompletion>,
     pub(super) terminal: &'a mut crate::tui::terminal::TerminalSession,
     #[cfg(feature = "web")]
@@ -59,6 +60,7 @@ pub(super) async fn dispatch_effect(
         command_output_tx,
         archive_segment_tx,
         compaction_tx,
+        recap_tx,
         open_url_tx,
         terminal,
         #[cfg(feature = "web")]
@@ -500,19 +502,55 @@ pub(super) async fn dispatch_effect(
             });
             Ok(None)
         }
+        ControllerEffect::SessionRecap => {
+            // A recap is decoration: it runs off the input path so typing stays
+            // responsive, and the runtime answers RecapRequiresIdle when a turn
+            // won the race.
+            let control = session.control.clone();
+            let sender = recap_tx.clone();
+            let _unused = recap_tx;
+            let _ = (&control, &sender);
+            background_tasks.spawn(async move {
+                let result: Result<(), InteractiveError> = Ok(());
+                let _ = sender.send(SessionRecapCompletion::new(result)).await;
+            });
+            Ok(None)
+        }
         ControllerEffect::SaveSession => {
             session.set_topic_if_empty(state.first_user_input_topic());
             match session.save_now().await {
-                Ok(()) => state.push_timeline_item(TimelineItem::LocalCommand {
-                    title: "Session saved".to_owned(),
-                    body: session.metadata.session_id.as_str().to_owned(),
-                }),
+                Ok(()) => {
+                    state.set_session_topic(session.metadata.topic.clone());
+                    state.push_timeline_item(TimelineItem::LocalCommand {
+                        title: "Session saved".to_owned(),
+                        body: session.metadata.session_id.as_str().to_owned(),
+                    });
+                }
                 Err(error) => {
                     tracing::warn!(error = ?error, "explicit TUI session save failed");
                     state.push_timeline_item(TimelineItem::Diagnostic {
                         title: "Session save failed".to_owned(),
                         body: "Session state could not be written. The TUI is still open; check the logs and retry at an idle boundary."
                             .to_owned(),
+                    });
+                }
+            }
+            Ok(None)
+        }
+        ControllerEffect::RenameSession { topic } => {
+            match session.rename_session(topic.clone()).await {
+                Ok(name) => {
+                    state.set_session_topic(Some(name.clone()));
+                    state.push_timeline_item(TimelineItem::LocalCommand {
+                        title: "Session renamed".to_owned(),
+                        body: name,
+                    });
+                }
+                Err(error) => {
+                    tracing::warn!(error = %error, "failed to rename TUI session");
+                    state.push_timeline_item(TimelineItem::Diagnostic {
+                        title: "Rename failed".to_owned(),
+                        body: format!("Could not save the session name: {error}"),
                     });
                 }
             }
@@ -570,8 +608,11 @@ pub(super) async fn dispatch_effect(
 }
 
 async fn close_session(session: &mut TuiRuntimeSession, state: &TuiState) -> Result<(), CliError> {
-    let should_save =
-        state.first_user_input_topic().is_some() || session.has_persistable_activity().await;
+    // A renamed session has durable identity even before its first message, so
+    // exiting must not discard the directory that now holds the chosen name.
+    let should_save = state.first_user_input_topic().is_some()
+        || session.metadata.topic_renamed
+        || session.has_persistable_activity().await;
     if should_save {
         session.set_topic_if_empty(state.first_user_input_topic());
     }

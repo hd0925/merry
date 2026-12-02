@@ -6,7 +6,7 @@ use crate::tui::{
             compact_tool_output, completed_plan_or_todo_view, completed_process_view,
             completed_tool_title, expanded_tool_title, failed_tool_body, parse_apply_patch_view,
             permission_output_bodies, read_file_output_preview, started_tool_title_and_detail,
-            tool_output_text,
+            tool_output_text, tui_tool_activity,
         },
     },
     state::{CommandView, TimelineItem, ToolOutputPreview, TuiState},
@@ -75,7 +75,8 @@ impl TuiProjector {
             template.keymap().clone(),
             template.theme().clone(),
         )
-        .with_successful_command_output(template.show_successful_command_output());
+        .with_successful_command_output(template.show_successful_command_output())
+        .with_startup_banner(false);
         let mut projector = Self::default();
         for item in items {
             projector.apply_transcript_item(item, &mut scratch);
@@ -191,6 +192,13 @@ impl TuiProjector {
             }
             RuntimeEvent::UsageUpdated { usage, .. } => {
                 state.set_usage(usage);
+            }
+            RuntimeEvent::SessionRecap { text, .. } => {
+                self.streaming_assistant_index = None;
+                state.push_timeline_item(TimelineItem::Recap { text });
+            }
+            RuntimeEvent::NextStepSuggestion { text, .. } => {
+                state.set_next_step_hint(text);
             }
             RuntimeEvent::ToolCallStarted { call, .. } => {
                 state.finish_reasoning();
@@ -591,6 +599,7 @@ impl TuiProjector {
             }
         } else {
             TimelineItem::ToolRunning {
+                activity: tui_tool_activity(tool_name.as_str()),
                 title: title.clone(),
                 detail: detail.clone(),
                 started_at,

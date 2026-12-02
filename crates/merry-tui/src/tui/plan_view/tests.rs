@@ -19,7 +19,7 @@ use merry::events::{
 use ratatui::layout::{Position, Size};
 
 fn test_state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "test/model".to_owned(),
         Keymap::default(),

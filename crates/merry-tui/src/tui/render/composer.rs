@@ -2,7 +2,7 @@
 
 use crate::tui::{
     keymap::KeyAction,
-    render::{HEADER_HEIGHT, STATUS_HEIGHT},
+    render::{HEADER_HEIGHT, status_height},
     state::{CommandView, TimelineItem, TuiState},
     text_wrap::{semantic_style, truncate_chars},
     theme::SemanticColor,
@@ -182,14 +182,21 @@ pub(super) fn render_input(
                     }
                 }
             } else if state.plain_input_text() == Some("") {
-                let hint = if state.is_commenting() {
-                    "Add comment…"
-                } else if state.plan().is_plan_mode_on() {
-                    "Plan Mode (read-only) — describe what to plan…"
-                } else {
-                    "Message Merry…"
-                };
-                render_composer_placeholder(frame, state, text_rect, hint, surface_style);
+                match state.next_step_hint() {
+                    Some(crate::tui::state::NextStepHint::Accepted(hint)) => {
+                        render_composer_suggestion(frame, state, text_rect, hint, surface_style);
+                    }
+                    _ => {
+                        let hint = if state.is_commenting() {
+                            "Add comment…"
+                        } else if state.plan().is_plan_mode_on() {
+                            "Plan Mode (read-only) — describe what to plan…"
+                        } else {
+                            "Message Merry…"
+                        };
+                        render_composer_placeholder(frame, state, text_rect, hint, surface_style);
+                    }
+                }
             } else {
                 let input_viewport =
                     state.input_viewport_rows(usize::from(text_rect.width), max_input_rows);
@@ -247,6 +254,43 @@ fn render_composer_placeholder(
             placeholder,
             semantic_style(state, SemanticColor::Muted)
                 .add_modifier(Modifier::DIM)
+                .patch(surface_style),
+        )))
+        .style(surface_style),
+        text_rect,
+    );
+    if !state.is_editing_pending() {
+        set_input_cursor(frame, text_rect, 0, 0);
+    }
+}
+
+/// Renders the recap's next step as a dim prompt in the empty composer.
+///
+/// It goes through the placeholder path so the text is never inserted into the
+/// draft: the suggestion is visible but sending still requires the user to type
+/// the turn themselves. A leading marker distinguishes it from the static
+/// placeholder, which describes what the composer is for.
+fn render_composer_suggestion(
+    frame: &mut Frame<'_>,
+    state: &TuiState,
+    text_rect: Rect,
+    text: &str,
+    surface_style: Style,
+) {
+    let width = usize::from(text_rect.width);
+    if width <= 2 {
+        return render_composer_placeholder(frame, state, text_rect, text, surface_style);
+    }
+    let prefix = "↳ ";
+    let hint = format!(
+        "{prefix}{}",
+        truncate_chars(text, width.saturating_sub(prefix.chars().count()))
+    );
+    frame.render_widget(
+        Paragraph::new(Line::from(Span::styled(
+            hint,
+            semantic_style(state, SemanticColor::Focus)
+                .add_modifier(Modifier::DIM | Modifier::ITALIC)
                 .patch(surface_style),
         )))
         .style(surface_style),
@@ -515,10 +559,11 @@ pub(super) fn pane_heights(
     let breathing = composer_uses_vertical_breathing(total_height);
     let desired_input =
         desired_input_region_height(state, MAX_INPUT_VISIBLE_ROWS, inner_width, breathing);
+    let status = status_height(state);
     let desired_bottom = desired_queue
         .saturating_add(desired_completion)
         .saturating_add(desired_input)
-        .saturating_add(STATUS_HEIGHT)
+        .saturating_add(status)
         .saturating_add(HEADER_HEIGHT);
 
     if total_height >= desired_bottom.saturating_add(MIN_TIMELINE_HEIGHT) {
@@ -530,7 +575,7 @@ pub(super) fn pane_heights(
     }
 
     let reserved = HEADER_HEIGHT
-        .saturating_add(STATUS_HEIGHT)
+        .saturating_add(status)
         .saturating_add(MIN_TIMELINE_HEIGHT);
     let mut remaining = total_height.saturating_sub(reserved);
     let compact_desired =

@@ -297,6 +297,19 @@ fn handle_key_event_inner(key: KeyEvent, state: &mut TuiState) -> ControllerEffe
         };
     }
 
+    // A visible next-step hint is one Tab away from becoming the draft, the
+    // way an editor fills a ghost-text suggestion; Enter then sends it.
+    if key.code == KeyCode::Tab
+        && !key.modifiers.contains(KeyModifiers::CONTROL)
+        && !key.modifiers.contains(KeyModifiers::ALT)
+        && !key.modifiers.contains(KeyModifiers::SHIFT)
+        && !key.modifiers.contains(KeyModifiers::SUPER)
+        && state.completion_menu().is_none()
+        && state.accept_next_step_hint()
+    {
+        return ControllerEffect::None;
+    }
+
     if key.code == KeyCode::Backspace && key.modifiers.is_empty() && state.restore_last_comment() {
         return ControllerEffect::None;
     }

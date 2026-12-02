@@ -196,6 +196,36 @@ pub(super) struct CompactionCompletion {
     result: Result<Option<merry::CompactionOutcome>, InteractiveError>,
 }
 
+pub(super) struct SessionRecapCompletion {
+    result: Result<(), InteractiveError>,
+}
+
+impl SessionRecapCompletion {
+    pub(super) fn new(result: Result<(), InteractiveError>) -> Self {
+        Self { result }
+    }
+
+    pub(super) fn apply(self, state: &mut TuiState) {
+        match self.result {
+            Ok(()) => {}
+            Err(InteractiveError::RecapRequiresIdle) => {
+                state.follow_latest();
+                state.push_timeline_item(crate::tui::state::TimelineItem::LocalCommand {
+                    title: "Recap unavailable".to_owned(),
+                    body: "Stop the active run before generating a session recap.".to_owned(),
+                });
+            }
+            Err(error) => {
+                state.follow_latest();
+                state.push_timeline_item(crate::tui::state::TimelineItem::LocalCommand {
+                    title: "Recap unavailable".to_owned(),
+                    body: format!("The recap model request did not produce a line: {error}"),
+                });
+            }
+        }
+    }
+}
+
 impl CompactionCompletion {
     pub(super) fn new(result: Result<Option<merry::CompactionOutcome>, InteractiveError>) -> Self {
         Self { result }
@@ -316,6 +346,9 @@ pub(crate) enum ControllerEffect {
     Interrupt,
     PersistPreferences(TuiPreferences),
     ApplyRuntimePreferences(TuiPreferences),
+    RenameSession {
+        topic: String,
+    },
     #[cfg(feature = "web")]
     OpenSessionInBrowser,
     OpenProviderManager,
@@ -388,6 +421,7 @@ pub(crate) enum ControllerEffect {
     CompactContext {
         focus: Option<String>,
     },
+    SessionRecap,
     SaveSession,
     ShowTasks,
     RefreshSubagents,
@@ -410,14 +444,17 @@ fn cockpit_rects(terminal_size: Size, state: &TuiState) -> super::layout::Timeli
             queue: pane_heights.queue,
             completion: pane_heights.completion,
             input: pane_heights.input,
-            status: render::STATUS_HEIGHT,
+            status: render::status_height(state),
         },
     )
 }
 
 enum TuiLifecycleStatus {
     Idle,
-    Working,
+    Working {
+        /// Named tool activity, when exactly one kind of tool is running.
+        activity: Option<&'static str>,
+    },
     Blocked {
         kind: ProgramStatusKind,
         message: String,
@@ -435,7 +472,9 @@ impl TuiLifecycleStatus {
             };
         }
         if state.is_active_run() {
-            return Self::Working;
+            return Self::Working {
+                activity: state.tool_activity_label(),
+            };
         }
         if state.plan().is_awaiting_approval() {
             return Self::Blocked {
@@ -453,7 +492,7 @@ impl TuiLifecycleStatus {
     fn into_herdr(self) -> (HerdrState, Option<String>) {
         match self {
             Self::Blocked { message, .. } => (HerdrState::Blocked, Some(message)),
-            Self::Working => (HerdrState::Working, None),
+            Self::Working { activity } => (HerdrState::Working, activity.map(str::to_owned)),
             Self::Idle | Self::Done | Self::Error(_) => (HerdrState::Idle, None),
         }
     }
@@ -461,7 +500,10 @@ impl TuiLifecycleStatus {
     fn to_program_status(&self) -> ProgramStatusReport {
         match self {
             Self::Idle => ProgramStatusReport::idle(),
-            Self::Working => ProgramStatusReport::working(),
+            Self::Working { activity } => match activity {
+                Some(activity) => ProgramStatusReport::working_with_message(activity),
+                None => ProgramStatusReport::working(),
+            },
             Self::Blocked { kind, message } => ProgramStatusReport::blocked(*kind, message),
             Self::Done => ProgramStatusReport::done(),
             Self::Error(message) => ProgramStatusReport::error(message),
@@ -522,6 +564,7 @@ pub(crate) async fn run_controller(
     let (command_output_tx, mut command_output_rx) = mpsc::channel(4);
     let (archive_segment_tx, mut archive_segment_rx) = mpsc::channel(4);
     let (compaction_tx, mut compaction_rx) = mpsc::channel(2);
+    let (recap_tx, mut recap_rx) = mpsc::channel(2);
     let (open_url_tx, mut open_url_rx) = mpsc::channel(4);
     let mut model_discovery_generation = 0_u64;
     let mut model_discovery_token: Option<CancellationToken> = None;
@@ -670,6 +713,7 @@ pub(crate) async fn run_controller(
                                 command_output_tx: &command_output_tx,
                                 archive_segment_tx: &archive_segment_tx,
                                 compaction_tx: &compaction_tx,
+                                recap_tx: &recap_tx,
                                 open_url_tx: &open_url_tx,
                                 terminal,
                                 #[cfg(feature = "web")]
@@ -750,11 +794,23 @@ pub(crate) async fn run_controller(
                                         .ensure_metadata_written(state.first_user_input_topic())
                                         .await;
                                 }
+                                state.set_session_topic(session.metadata.topic.clone());
                             }
                             if was_active && !state.is_active_run() {
                                 session
                                     .sync_metadata_on_turn_settled(state.first_user_input_topic())
                                     .await;
+                                state.set_session_topic(session.metadata.topic.clone());
+                            }
+                            if auto_recap_applies(&state, was_active) {
+                                state.mark_auto_recap_requested();
+                                let control = session.control.clone();
+                                let sender = recap_tx.clone();
+                                background_tasks.spawn(async move {
+                                    let result =
+                                        control.generate_session_recap_with_next_step().await;
+                                    let _ = sender.send(SessionRecapCompletion::new(result)).await;
+                                });
                             }
                             sync_tui_status(terminal, &herdr, &session, &state, &mut herdr_session_reported);
                             if !stream_progress || !state.is_active_run() {
@@ -829,6 +885,10 @@ pub(crate) async fn run_controller(
                     completion.apply(&mut state);
                     render_once(terminal, &mut state)?;
                 }
+                Some(completion) = recap_rx.recv() => {
+                    completion.apply(&mut state);
+                    render_once(terminal, &mut state)?;
+                }
                 Some(completion) = open_url_rx.recv() => {
                     completion.apply(&mut state);
                     render_once(terminal, &mut state)?;
@@ -848,6 +908,7 @@ pub(crate) async fn run_controller(
     command_output_rx.close();
     archive_segment_rx.close();
     compaction_rx.close();
+    recap_rx.close();
     open_url_rx.close();
     let session_result = session.stream.wait_until_closed().await.map_err(unexpected);
     session.discard_if_empty().await;
@@ -914,6 +975,24 @@ fn needs_refresh(state: &TuiState) -> bool {
         || state.has_active_timeline_scroll_animation()
         || state.clipboard_feedback().is_some()
         || state.text_selection_is_autoscrolling()
+}
+
+/// Whether a turn that just went idle should get an automatic recap line.
+///
+/// The recap is a model request, so it runs only when the setting is on, the
+/// runtime really returned to waiting, and the human is not mid-draft: a
+/// recap generated while they compose unsent text is noise they never asked
+/// for. One request is outstanding at a time, and a turn that was stopped by
+/// the user keeps its existing stop feedback instead of a recap.
+fn auto_recap_applies(state: &TuiState, was_active: bool) -> bool {
+    was_active
+        && !state.is_active_run()
+        && state.auto_session_recap()
+        && !state.is_interrupting()
+        && state
+            .plain_input_text()
+            .is_none_or(|text| text.trim().is_empty())
+        && !state.auto_recap_requested()
 }
 
 async fn recv_subagent_live_event(

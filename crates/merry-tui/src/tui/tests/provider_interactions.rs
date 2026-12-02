@@ -17,7 +17,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 fn permission_review_overlay_exposes_default_enter_esc_and_blocks_alt_x() {
     use crate::permission_prompt::PermissionOptionAction;
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -72,7 +72,7 @@ fn structured_permission_review_renders_hierarchy_badges_defaults_and_blocks_acc
     };
     use merry::permissions::{PathAccess, PermissionReviewRisk, PermissionUserAuthorization};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -521,7 +521,7 @@ fn permission_review_modal_covers_network_protected_folding_notes_and_ask_mode()
 
 #[test]
 fn provider_manager_escape_returns_to_settings_when_opened_from_settings() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -541,7 +541,7 @@ fn provider_manager_escape_returns_to_settings_when_opened_from_settings() {
 
 #[test]
 fn provider_error_dialog_wraps_and_restores_provider_manager() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -577,7 +577,7 @@ fn provider_error_dialog_wraps_and_restores_provider_manager() {
 
 #[test]
 fn model_discovery_error_dialog_returns_to_model_picker() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -626,7 +626,7 @@ fn model_discovery_error_dialog_returns_to_model_picker() {
 
 #[test]
 fn model_selection_requires_reasoning_before_it_emits_a_runtime_change() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -672,7 +672,7 @@ fn model_selection_requires_reasoning_before_it_emits_a_runtime_change() {
 
 #[test]
 fn provider_surfaces_fit_supported_terminal_sizes_without_secret_exposure() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -760,7 +760,7 @@ fn provider_surfaces_fit_supported_terminal_sizes_without_secret_exposure() {
 
 #[test]
 fn provider_form_model_picker_returns_selection_to_the_form() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -834,7 +834,7 @@ fn provider_form_model_picker_returns_selection_to_the_form() {
 
 #[test]
 fn provider_form_model_picker_escape_preserves_unsaved_form() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -871,7 +871,7 @@ fn provider_workbench_supports_inline_two_column_editing_adding_and_close_click(
     };
     use ratatui::layout::{Position, Size};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

@@ -116,7 +116,7 @@ async fn runtime_process_stays_running_and_animates_until_the_backend_completes(
             .start_interactive_agent_run(StepContext::default(), AgentLoopConfig::default())
             .expect("interactive run should start");
         let (mut stream, input, control) = run.split();
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             workspace.path().to_owned(),
             "test-model".to_owned(),
             Keymap::default(),

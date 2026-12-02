@@ -419,6 +419,10 @@ impl TerminalSession {
 
 /// Emits standard alternate-screen, bracketed-paste, cursor, mouse-capture,
 /// and Kitty keyboard protocol enter sequences into `writer`.
+///
+/// The cursor stays hidden until a frame places it, so the terminal never
+/// shows its own caret at startup. Cursor shape is left untouched: rewriting
+/// it only to hide it again reads as a blink on modern terminals.
 pub(crate) fn write_enter_sequences(
     writer: &mut impl Write,
     mouse_capture: bool,
@@ -433,11 +437,8 @@ pub(crate) fn write_enter_sequences(
         // Cmd/Super, Shift+Enter, Ctrl+Shift+Z, and Ctrl+Backspace distinctly.
         let _ = execute!(
             writer,
-            PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES),
-            SetCursorStyle::BlinkingBar
+            PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
         );
-    } else {
-        let _ = execute!(writer, SetCursorStyle::BlinkingBar);
     }
     Ok(())
 }
@@ -503,13 +504,7 @@ pub(crate) fn write_leave_sequences(
     kitty_keyboard: bool,
 ) {
     if kitty_keyboard {
-        let _ = execute!(
-            writer,
-            PopKeyboardEnhancementFlags,
-            SetCursorStyle::DefaultUserShape
-        );
-    } else {
-        let _ = execute!(writer, SetCursorStyle::DefaultUserShape);
+        let _ = execute!(writer, PopKeyboardEnhancementFlags);
     }
     if mouse_capture {
         let _ = execute!(writer, DisableMouseCapture);

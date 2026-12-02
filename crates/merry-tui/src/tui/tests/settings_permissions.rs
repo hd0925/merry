@@ -25,7 +25,7 @@ fn select_setting(state: &mut TuiState, item: SettingItem) {
 #[test]
 fn settings_permissions_toggles_respect_cli_flag_precedence_and_keep_config_only_fields_in_config_toml()
  {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-5".to_owned(),
         Keymap::default(),

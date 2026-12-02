@@ -6,7 +6,8 @@ use super::{
     task_dock::{adjust_body_scroll, split_dock_region},
     timeline::{
         assistant_lines, command_lines, diagnostic_lines, expanded_tool_lines, local_command_lines,
-        muted_lines, patch_lines, read_tool_lines, subagent_lines, tool_running_lines, user_lines,
+        muted_lines, patch_lines, read_tool_lines, recap_lines, subagent_lines, tool_running_lines,
+        user_lines,
     },
     timeline_cache::{
         CachedItemLayout, NextItemKind, TimelineCacheContext, TimelineItemMeta,
@@ -93,6 +94,9 @@ fn build_item_width_profile(state: &TuiState, index: usize) -> WidthProfile {
             }
         }
         TimelineItem::Muted { .. } | TimelineItem::Subagent { .. } => WidthProfile::fixed(1),
+        // A recap is prose under a dim rule; it can wrap past its fixed one-row
+        // floor so a long line never gets clipped mid-sentence.
+        TimelineItem::Recap { text } => WidthProfile::from_text(text, 1, 0, true),
         TimelineItem::Command { view } => match view {
             CommandView::Running { expanded: true, .. } => WidthProfile::fixed(5),
             CommandView::Running {
@@ -150,6 +154,7 @@ fn build_item_width_profile(state: &TuiState, index: usize) -> WidthProfile {
 struct StateLayoutProvider<'a> {
     state: &'a TuiState,
     region: Rect,
+    top_inset_rows: usize,
     latest_user_index: Option<usize>,
     has_task_dock: bool,
 }
@@ -170,6 +175,7 @@ impl TimelineLayoutProvider for StateLayoutProvider<'_> {
             heights,
             self.latest_user_index,
             self.region,
+            self.top_inset_rows,
         )
     }
 
@@ -189,12 +195,14 @@ impl TimelineLayoutProvider for StateLayoutProvider<'_> {
 pub(super) fn timeline_layout(state: &TuiState, region: Rect) -> TimelineLayoutSnapshot {
     let timeline = state.timeline();
     let context = timeline_cache_context(state, region.width);
+    let top_inset_rows = super::startup_banner::timeline_top_inset_rows(state, region);
     let is_follow_bottom = !state.is_timeline_detached()
         && state.timeline_scroll_offset() == 0
         && state.timeline_scroll_animation_row().is_none();
     let provider = StateLayoutProvider {
         state,
         region,
+        top_inset_rows,
         latest_user_index: timeline
             .iter()
             .rposition(|item| matches!(item, TimelineItem::User { .. })),
@@ -210,6 +218,7 @@ pub(super) fn timeline_layout(state: &TuiState, region: Rect) -> TimelineLayoutS
         ViewportResolveRequest {
             context,
             len: timeline.len(),
+            top_inset_rows,
             viewport_height: region.height,
             is_follow_bottom,
             extra_required: &extra_required,
@@ -291,6 +300,10 @@ fn compute_item_layout(state: &TuiState, index: usize, width: u16) -> CachedItem
             .into_iter()
             .map(|line| TranscriptRow::new(line, SelectionPolicy::Keep))
             .collect(),
+        TimelineItem::Recap { text } => recap_lines(state, text)
+            .into_iter()
+            .map(|line| TranscriptRow::new(line, SelectionPolicy::Keep))
+            .collect(),
         TimelineItem::Command { view } => command_lines(state, view, width)
             .into_iter()
             .map(|line| TranscriptRow::new(line, SelectionPolicy::Keep))
@@ -300,6 +313,7 @@ fn compute_item_layout(state: &TuiState, index: usize, width: u16) -> CachedItem
             detail,
             started_at,
             expanded,
+            ..
         } => tool_running_lines(state, title, detail, *started_at, *expanded, width)
             .into_iter()
             .map(|line| TranscriptRow::new(line, SelectionPolicy::Keep))
@@ -420,8 +434,19 @@ fn max_timeline_scroll_from_starts(
     latest_user_index: Option<usize>,
     visible: usize,
 ) -> usize {
+    max_timeline_scroll_from_geometry(starts, latest_user_index, visible, 0)
+}
+
+/// Bottom-anchored scroll limit, where `inset_rows` rows at the top of the
+/// viewport are chrome rather than conversation.
+fn max_timeline_scroll_from_geometry(
+    starts: &[usize],
+    latest_user_index: Option<usize>,
+    visible: usize,
+    inset_rows: usize,
+) -> usize {
     let total_rows = starts.last().copied().unwrap_or(0);
-    let bottom = total_rows.saturating_sub(visible);
+    let bottom = total_rows.saturating_sub(visible.saturating_sub(inset_rows).max(1));
     let latest_user_start = latest_user_index
         .and_then(|index| starts.get(index).copied())
         .unwrap_or(0);
@@ -437,7 +462,12 @@ fn max_timeline_scroll(
         .timeline()
         .iter()
         .rposition(|item| matches!(item, TimelineItem::User { .. }));
-    max_timeline_scroll_from_starts(&timeline.item_visual_starts, latest_user_index, visible)
+    max_timeline_scroll_from_geometry(
+        &timeline.item_visual_starts,
+        latest_user_index,
+        visible,
+        timeline.top_inset_rows,
+    )
 }
 
 fn timeline_scroll_start_from_geometry(
@@ -446,6 +476,7 @@ fn timeline_scroll_start_from_geometry(
     heights: &[usize],
     latest_user_index: Option<usize>,
     region: Rect,
+    top_inset_rows: usize,
 ) -> usize {
     if let Some(anchor) = state.timeline_anchor()
         && let Some(&start) = starts.get(anchor.item_index)
@@ -472,8 +503,12 @@ fn timeline_scroll_start_from_geometry(
             }
         }
     } else {
-        let max_scroll =
-            max_timeline_scroll_from_starts(starts, latest_user_index, usize::from(region.height));
+        let max_scroll = max_timeline_scroll_from_geometry(
+            starts,
+            latest_user_index,
+            usize::from(region.height),
+            top_inset_rows,
+        );
         if state.timeline_scroll_offset() == 0
             && let Some(animated_row) = state.timeline_scroll_animation_row()
         {
@@ -626,6 +661,7 @@ fn is_compact_activity_item(item: &TimelineItem) -> bool {
                 ..
             }
             | TimelineItem::Muted { .. }
+            | TimelineItem::Recap { .. }
             | TimelineItem::Thinking {
                 elapsed: Some(_),
                 expanded: false,

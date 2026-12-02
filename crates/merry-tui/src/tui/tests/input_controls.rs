@@ -126,7 +126,7 @@ fn configured_image_paste_binding_replaces_the_default() {
 
 #[test]
 fn controller_only_starts_image_paste_from_the_main_composer() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -167,7 +167,7 @@ fn controller_only_starts_image_paste_from_the_main_composer() {
 
 #[test]
 fn clipboard_image_completion_updates_the_draft_or_reports_a_nonfatal_diagnostic() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -189,7 +189,7 @@ fn clipboard_image_completion_updates_the_draft_or_reports_a_nonfatal_diagnostic
 
 #[test]
 fn controller_ctrl_j_inserts_newline_without_submitting() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -209,7 +209,7 @@ fn controller_ctrl_j_inserts_newline_without_submitting() {
 
 #[test]
 fn controller_configured_insert_newline_binding_takes_precedence() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::from_config(&crate::config::TuiKeymapToml {
@@ -231,7 +231,7 @@ fn controller_configured_insert_newline_binding_takes_precedence() {
 
 #[test]
 fn controller_ctrl_c_clears_input_before_quitting_on_empty_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -257,7 +257,7 @@ fn controller_ctrl_c_clears_input_before_quitting_on_empty_input() {
 
 #[test]
 fn controller_ctrl_c_quit_confirmation_resets_after_new_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -299,7 +299,7 @@ fn controller_ctrl_c_quit_confirmation_resets_after_new_input() {
 
 #[test]
 fn controller_respects_configured_ctrl_c_interrupt_binding() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::from_config(&crate::config::TuiKeymapToml {
@@ -357,7 +357,7 @@ fn configured_navigation_bindings_take_precedence() {
 fn ctrl_r_searches_history_and_enter_keeps_the_line() {
     use crate::tui::render::render_to_text;
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -469,7 +469,7 @@ fn ctrl_r_searches_history_and_enter_keeps_the_line() {
 
 #[test]
 fn esc_and_empty_backspace_cancel_history_search() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

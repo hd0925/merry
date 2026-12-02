@@ -75,12 +75,29 @@ impl InteractiveProducer {
                         return self.stop_result();
                     }
                 }
+                CommandDecision::RunSessionRecap {
+                    with_next_step,
+                    ack_sender,
+                } => {
+                    if !self.run_session_recap(with_next_step, ack_sender).await {
+                        return self.stop_result();
+                    }
+                }
                 CommandDecision::Close => {
                     break;
                 }
             }
         }
 
+        self.finish_closed().await
+    }
+
+    /// Emits the terminal closed events after the command loop has ended.
+    ///
+    /// Every exit path that ends the producer normally routes through here, so
+    /// a caller waiting on [`RunHandle::wait_until_closed`] always observes
+    /// `Closed` instead of a silently dropped output channel.
+    async fn finish_closed(&mut self) -> Result<(), InteractiveError> {
         let _ = self
             .send_event(RuntimeEvent::InteractiveRunStateChanged {
                 state: InteractiveRunState::Closed,
@@ -89,7 +106,7 @@ impl InteractiveProducer {
         self.runtime.close_trajectory();
         let event = RuntimeEvent::Closed;
         let _ = self.send_event(event).await;
-        Ok(())
+        self.stop_result()
     }
 
     pub(super) fn stop_result(&mut self) -> Result<(), InteractiveError> {
@@ -362,6 +379,146 @@ impl InteractiveProducer {
             }
         }
         true
+    }
+
+    /// Generates one display-only recap line at an idle boundary and records it.
+    ///
+    /// The recap owns the active-step permit while it runs, so a submitted
+    /// prompt waits behind it instead of racing it. Cancellation and failures
+    /// are reported through the acknowledgement only: a recap is decoration,
+    /// and a failed one must not alter the run's state or surface as a turn
+    /// failure.
+    pub(super) async fn run_session_recap(
+        &mut self,
+        with_next_step: bool,
+        ack_sender: tokio::sync::oneshot::Sender<Result<(), InteractiveError>>,
+    ) -> bool {
+        let phase_token = self.loop_token.child_token();
+        self.phase_token = Some(phase_token.clone());
+        let runtime = self.runtime.clone();
+        let recap_fut = runtime.generate_session_recap(phase_token.clone());
+        tokio::pin!(recap_fut);
+        let mut commands_open = true;
+        let result = loop {
+            tokio::select! {
+                result = &mut recap_fut => break result,
+                command = self.command_receiver.recv(), if commands_open => {
+                    let Some(command) = command else {
+                        commands_open = false;
+                        continue;
+                    };
+                    // A Close during the recap must still be honored, or the
+                    // caller's shutdown would wait for a request nobody asked to keep.
+                    if self
+                        .handle_command(command, CommandHandlingMode::Running)
+                        .await
+                        .is_none()
+                    {
+                        self.phase_token = None;
+                        return false;
+                    }
+                }
+                subagent_event = self.subagent_event_receiver.recv() => {
+                    if !self.forward_subagent_event(subagent_event).await {
+                        self.phase_token = None;
+                        return false;
+                    }
+                }
+            }
+        };
+        // The suggestion is a separate request with its own context, so a recap
+        // failure must not suppress it and a quiet turn must not fake one.
+        let next_step = if with_next_step && result.is_ok() {
+            let runtime = self.runtime.clone();
+            let suggestion_fut = runtime.generate_next_step_suggestion(phase_token.clone());
+            tokio::pin!(suggestion_fut);
+            let mut commands_open = true;
+            loop {
+                tokio::select! {
+                    suggestion = &mut suggestion_fut => {
+                        break match suggestion {
+                            Ok(suggestion) => suggestion,
+                            Err(error) => {
+                                tracing::debug!(error = %error, "next-step suggestion was skipped");
+                                None
+                            }
+                        };
+                    }
+                    command = self.command_receiver.recv(), if commands_open => {
+                        let Some(command) = command else {
+                            commands_open = false;
+                            continue;
+                        };
+                        if self
+                            .handle_command(command, CommandHandlingMode::Running)
+                            .await
+                            .is_none()
+                        {
+                            self.phase_token = None;
+                            return false;
+                        }
+                    }
+                    subagent_event = self.subagent_event_receiver.recv() => {
+                        if !self.forward_subagent_event(subagent_event).await {
+                            self.phase_token = None;
+                            return false;
+                        }
+                    }
+                }
+            }
+        } else {
+            None
+        };
+        self.phase_token = None;
+        if self.loop_token.is_cancelled() {
+            let _ = ack_sender.send(Err(InteractiveError::Runtime {
+                source: crate::RuntimeError::SessionClosed {
+                    session_id: self.runtime.session_id().clone(),
+                },
+            }));
+            // The loop token is already cancelled, so ending the producer here
+            // still lets the caller observe `Closed` through the normal
+            // post-loop shutdown below.
+            return true;
+        }
+        match result {
+            Ok(text) => {
+                let event = self.runtime.record_session_recap(text).await;
+                let next_step_event = match next_step {
+                    Some(suggestion) => {
+                        Some(self.runtime.record_next_step_suggestion(suggestion).await)
+                    }
+                    None => None,
+                };
+                let mut events = vec![event];
+                events.extend(next_step_event);
+                if !self.send_runtime_events(events).await {
+                    let _ = ack_sender.send(Err(InteractiveError::Runtime {
+                        source: crate::RuntimeError::SessionClosed {
+                            session_id: self.runtime.session_id().clone(),
+                        },
+                    }));
+                    return false;
+                }
+                let _ = ack_sender.send(Ok(()));
+            }
+            Err(error) => {
+                tracing::debug!(
+                    error = %error,
+                    "session recap was skipped"
+                );
+                let _ = ack_sender.send(Err(InteractiveError::Runtime { source: error }));
+            }
+        }
+        if !self.drain_ready_commands().await {
+            return false;
+        }
+        self.refresh_subagent_continuation_request().await;
+        match self.boundary_action(false) {
+            BoundaryAction::UserInput { accepted } => self.run_accepted_steps(accepted).await,
+            BoundaryAction::Continuation => self.run_coordinator_continuation().await,
+            BoundaryAction::Wait => self.send_state(InteractiveRunState::WaitingForInput).await,
+        }
     }
 
     pub(super) async fn refresh_subagent_continuation_request(&mut self) {

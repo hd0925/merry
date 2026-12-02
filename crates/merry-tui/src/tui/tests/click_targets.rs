@@ -17,7 +17,7 @@ use merry::providers::OpenAiProtocol;
 use ratatui::{buffer::Buffer, layout::Position, layout::Size};
 
 fn state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "click-model".to_owned(),
         Keymap::default(),
@@ -92,6 +92,38 @@ fn status_commands_chip_opens_the_palette_and_a_row_click_opens_settings() {
     let buffer = draw(&mut state, size);
     let rendered = crate::tui::tests::rendered_buffer_text(&buffer);
     assert!(rendered.contains("Command palette"));
+}
+
+#[test]
+fn session_name_row_appears_only_when_the_session_has_a_name() {
+    let mut state = state();
+    let size = Size::new(80, 24);
+    assert_eq!(crate::tui::render::status_height(&state), 1);
+
+    state.set_session_topic(Some("Rename me".to_owned()));
+    assert_eq!(crate::tui::render::status_height(&state), 2);
+    let buffer = draw(&mut state, size);
+    let rendered = crate::tui::tests::rendered_buffer_text(&buffer);
+    let tail = rendered
+        .lines()
+        .skip(rendered.lines().count().saturating_sub(4))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(rendered.contains("Rename me"), "{tail}");
+}
+
+#[test]
+fn status_chips_stay_clickable_with_the_session_name_row_present() {
+    let mut state = state();
+    state.set_session_topic(Some("Rename me".to_owned()));
+    let size = Size::new(80, 24);
+    let buffer = draw(&mut state, size);
+
+    assert_eq!(
+        click(&mut state, size, point(&buffer, "[commands]")),
+        ControllerEffect::None
+    );
+    assert!(matches!(state.overlay(), Some(Overlay::CommandPalette(_))));
 }
 
 #[test]

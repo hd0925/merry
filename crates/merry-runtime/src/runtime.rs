@@ -23,7 +23,7 @@ use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
 mod admission;
-mod auto_compaction;
+pub(crate) mod auto_compaction;
 mod builder;
 mod config;
 mod diagnostics;
@@ -66,7 +66,7 @@ use self::journal_emission::send_cancelled_event;
 use self::memory_activation::memory_activation_seed_from_step_input;
 #[cfg(test)]
 use self::provider_request::{request_context_budget, step_usage_context_snapshot};
-use self::state::RuntimeInner;
+pub(crate) use self::state::RuntimeInner;
 #[cfg(test)]
 use self::tool_execution::admit_action_to_generic_executor;
 
@@ -955,6 +955,101 @@ impl Runtime {
         let event = {
             let mut session = self.inner.session.lock().await;
             session.record_failed(diagnostic)
+        };
+        self.inner
+            .commit_journal_events(std::slice::from_ref(&event))
+            .await;
+        event
+    }
+
+    /// Summarizes the current conversation into one display-only recap line.
+    ///
+    /// The recap reuses the compaction transcript window read-only and never
+    /// writes to the session transcript, so it costs no prompt tokens and
+    /// cannot steer the next turn. The runtime must be idle: a running turn,
+    /// tool batch, or compaction already owns the active-step permit.
+    pub async fn generate_session_recap(
+        &self,
+        token: CancellationToken,
+    ) -> Result<String, RuntimeError> {
+        let config = self
+            .inner
+            .model_config_with_primary_fallback(crate::RuntimeModelRole::SummaryMemory)
+            .await
+            .ok_or(RuntimeError::MissingModelProvider {
+                role: crate::RuntimeModelRole::SummaryMemory.as_str(),
+            })?;
+        // The interactive producer already serializes phases on the run loop,
+        // so this only guards direct callers that skip the producer.
+        let _permit = self.acquire_active_step_permit().ok();
+        if token.is_cancelled() {
+            return Err(RuntimeError::RecapModel {
+                message: "recap cancelled before the request was built".to_owned(),
+            });
+        }
+        let conversation = crate::recap::render_conversation_window(&self.inner).await?;
+        if conversation.trim().is_empty() {
+            return Err(RuntimeError::RecapModelEmpty);
+        }
+        let directive = crate::recap::recap_directive(&conversation)?;
+        let request = crate::recap::recap_request(config.model(), &directive)?;
+        crate::recap::generate_recap(config.provider().as_ref(), request, &token).await
+    }
+
+    /// Records one recap line in the journal so every viewer renders it.
+    pub async fn record_session_recap(&self, text: String) -> merry_core::RuntimeJournalEvent {
+        let event = {
+            let mut session = self.inner.session.lock().await;
+            session.record_session_recap(text)
+        };
+        self.inner
+            .commit_journal_events(std::slice::from_ref(&event))
+            .await;
+        event
+    }
+
+    /// Suggests one next action for the turn that just finished.
+    ///
+    /// The suggestion reads only the latest exchange, never the whole session,
+    /// so it describes what to do about this turn instead of restating overall
+    /// progress the way a recap does. Returns `None` when nothing is pending.
+    /// Display-only: it never enters the transcript or the provider context.
+    pub async fn generate_next_step_suggestion(
+        &self,
+        token: CancellationToken,
+    ) -> Result<Option<String>, RuntimeError> {
+        let config = self
+            .inner
+            .model_config_with_primary_fallback(crate::RuntimeModelRole::SummaryMemory)
+            .await
+            .ok_or(RuntimeError::MissingModelProvider {
+                role: crate::RuntimeModelRole::SummaryMemory.as_str(),
+            })?;
+        let _permit = self.acquire_active_step_permit().ok();
+        if token.is_cancelled() {
+            return Err(RuntimeError::RecapModel {
+                message: "next-step suggestion cancelled before the request was built".to_owned(),
+            });
+        }
+        let turn = crate::recap::render_last_turn_window(&self.inner).await;
+        if turn.trim().is_empty() {
+            return Ok(None);
+        }
+        let directive = crate::recap::next_step_directive(&turn)?;
+        let request = crate::recap::recap_request(config.model(), &directive)?;
+        let text =
+            crate::recap::generate_recap(config.provider().as_ref(), request, &token).await?;
+        Ok(crate::recap::clean_next_step(&text))
+    }
+
+    /// Records the suggested next action so every viewer renders the same line.
+    pub async fn record_next_step_suggestion(
+        &self,
+        text: String,
+    ) -> merry_core::RuntimeJournalEvent {
+        let event = {
+            let mut session = self.inner.session.lock().await;
+            session.record_next_step_suggestion(text)
         };
         self.inner
             .commit_journal_events(std::slice::from_ref(&event))

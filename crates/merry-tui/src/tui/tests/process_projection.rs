@@ -31,7 +31,7 @@ fn malformed_process_streams_remain_inspectable_as_raw_output() {
 
 #[test]
 fn projector_renders_process_calls_as_ran_with_preview() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -72,7 +72,7 @@ fn projector_renders_process_calls_as_ran_with_preview() {
 
 #[test]
 fn projector_renders_nonzero_process_exit_as_command_result() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -118,7 +118,7 @@ fn projector_renders_nonzero_process_exit_as_command_result() {
 
 #[test]
 fn projector_keeps_process_start_failure_as_diagnostic() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -167,7 +167,7 @@ fn projector_keeps_process_start_failure_as_diagnostic() {
 
 #[test]
 fn projector_shows_permission_allow_rationale_on_success() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -209,7 +209,7 @@ fn projector_shows_permission_allow_rationale_on_success() {
 
 #[test]
 fn projector_keeps_process_preview_lines_intact() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -254,7 +254,7 @@ fn projector_keeps_process_preview_lines_intact() {
 
 #[test]
 fn projector_limits_process_preview_to_five_output_lines() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

@@ -27,6 +27,22 @@ pub enum RuntimeEvent {
         covered_history_item_count: usize,
         source: RuntimeEventSource,
     },
+    /// A one-line recap of where the session stands, shown at a turn boundary.
+    ///
+    /// Display-only: the text is never sent back to the model.
+    SessionRecap {
+        text: String,
+        source: RuntimeEventSource,
+    },
+    /// One concrete next action for the turn that just finished.
+    ///
+    /// This is not a recap: it answers "what should happen next" for the work
+    /// just done, so the composer can offer it as a draft. Display-only; the
+    /// text is never sent back to the model on its own.
+    NextStepSuggestion {
+        text: String,
+        source: RuntimeEventSource,
+    },
     /// Session usage was updated from a provider-reported model response.
     UsageUpdated {
         usage: SessionUsage,

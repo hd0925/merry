@@ -17,7 +17,7 @@ use serde_json::json;
 use std::time::Duration;
 
 fn state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

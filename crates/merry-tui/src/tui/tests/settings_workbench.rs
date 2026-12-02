@@ -26,7 +26,7 @@ fn select_setting(state: &mut TuiState, item: SettingItem) {
 
 #[test]
 fn wide_settings_escape_steps_back_from_items_to_categories_before_closing() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -59,7 +59,7 @@ fn wide_settings_escape_steps_back_from_items_to_categories_before_closing() {
 
 #[test]
 fn settings_shortcuts_rebind_live_reject_reserved_and_reset() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -167,7 +167,7 @@ fn settings_shortcuts_rebind_live_reject_reserved_and_reset() {
 
 #[test]
 fn settings_workbench_applies_new_ui_and_execution_controls_live_and_resets() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -351,7 +351,7 @@ fn settings_workbench_applies_new_ui_and_execution_controls_live_and_resets() {
 
 #[test]
 fn settings_role_bindings_reuse_model_picker_and_configure_subagent_roles() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-5".to_owned(),
         Keymap::default(),
@@ -533,7 +533,7 @@ fn narrow_mobile_settings_uses_three_level_drill_down_menu_with_touch_targets() 
         effect
     };
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

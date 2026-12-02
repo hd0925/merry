@@ -276,6 +276,10 @@ text_sizing = "off"
 # Primary Merry brand mark in the composer hairline and modal titles:
 # "emoji" (default, 🎀) or "snowflake" (monochrome ❆ across Linux/macOS/iOS).
 brand_mark = "emoji"
+# Show the startup banner (brand logo, version, workspace, and model) above the
+# first turn of a new session. It is display-only and never enters the
+# transcript or the provider context. /welcome redraws it, /welcome off hides it.
+startup_banner = true
 # Corner placement for clickable copy buttons on assistant replies and code blocks:
 # "top-left", "top-right" (default), "bottom-left", or "bottom-right".
 copy_button_position = "top-right"

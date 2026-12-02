@@ -18,7 +18,7 @@ use ratatui::layout::{Position, Size};
 
 #[test]
 fn controller_alt_x_opens_searchable_command_palette_and_settings() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -31,6 +31,7 @@ fn controller_alt_x_opens_searchable_command_palette_and_settings() {
     );
 
     let palette = render_to_text(&state, 100, 30);
+    eprintln!("{palette}");
     assert!(palette.contains("Commands"));
     assert!(palette.contains("Settings"));
     assert!(palette.contains("Switch model"));
@@ -60,7 +61,7 @@ fn controller_alt_x_opens_searchable_command_palette_and_settings() {
 
 #[test]
 fn command_palette_renders_categories_as_single_group_headers() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -72,7 +73,6 @@ fn command_palette_renders_categories_as_single_group_headers() {
     );
 
     let palette = render_to_text(&state, 100, 30);
-
     assert_eq!(palette.matches("Navigation").count(), 1);
     assert_eq!(palette.matches("Runtime").count(), 1);
     assert_eq!(palette.matches("Session").count(), 1);
@@ -80,7 +80,7 @@ fn command_palette_renders_categories_as_single_group_headers() {
 
 #[test]
 fn command_palette_search_has_no_redundant_brand_and_commands_are_indented() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -103,7 +103,7 @@ fn command_palette_search_has_no_redundant_brand_and_commands_are_indented() {
 
 #[test]
 fn provider_manager_escape_returns_to_command_palette() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -129,7 +129,7 @@ fn provider_manager_escape_returns_to_command_palette() {
 
 #[test]
 fn command_palette_uses_a_magenta_selection_surface() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -162,7 +162,7 @@ fn command_palette_displays_configured_shortcuts_instead_of_stale_defaults() {
         ..crate::config::TuiKeymapToml::default()
     })
     .expect("configured keymap should validate");
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         keymap,
@@ -198,7 +198,7 @@ fn command_palette_displays_configured_shortcuts_instead_of_stale_defaults() {
 #[cfg(feature = "web")]
 #[test]
 fn command_palette_exposes_open_trajectory_action() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -227,7 +227,7 @@ fn command_palette_exposes_open_trajectory_action() {
 #[cfg(not(feature = "web"))]
 #[test]
 fn command_palette_omits_open_trajectory_when_web_is_disabled() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -250,7 +250,7 @@ fn command_palette_omits_open_trajectory_when_web_is_disabled() {
 
 #[test]
 fn command_palette_and_cursor_fit_a_narrow_terminal() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -276,7 +276,7 @@ fn command_palette_and_cursor_fit_a_narrow_terminal() {
 
 #[test]
 fn command_palette_keeps_the_selected_command_visible_in_a_short_terminal() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -313,7 +313,7 @@ fn command_palette_keeps_the_selected_command_visible_in_a_short_terminal() {
 
 #[test]
 fn paste_is_routed_to_the_command_palette_instead_of_chat_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -334,7 +334,7 @@ fn paste_is_routed_to_the_command_palette_instead_of_chat_input() {
 
 #[test]
 fn command_palette_blocks_mouse_scroll_from_mutating_the_hidden_timeline() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -364,7 +364,7 @@ fn command_palette_switch_model_opens_quick_model_picker_and_escape_closes() {
         provider_selection::ModelPickerTarget,
     };
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

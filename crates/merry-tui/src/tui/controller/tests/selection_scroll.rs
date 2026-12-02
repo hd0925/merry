@@ -26,7 +26,7 @@ fn transcript(rows: usize) -> String {
 }
 
 fn state(markdown: &str, start_at_top: bool) -> TuiState {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -404,7 +404,7 @@ fn wrapped_unicode_snapshot_matches_the_visible_transcript_and_copies_whole_glyp
 #[test]
 fn large_context_drag_selection_hits_layout_cache_with_zero_rebuilds() {
     let size = Size::new(80, 24);
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -462,7 +462,7 @@ fn large_context_drag_selection_hits_layout_cache_with_zero_rebuilds() {
 
 #[test]
 fn lazy_layout_resize_reuses_width_profiles_and_computes_only_viewport() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -501,7 +501,7 @@ fn lazy_layout_resize_reuses_width_profiles_and_computes_only_viewport() {
 #[test]
 fn offscreen_render_cache_eviction_bounds_materialized_items_across_long_scrollback() {
     let size = Size::new(80, 24);
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -548,7 +548,7 @@ fn offscreen_render_cache_eviction_bounds_materialized_items_across_long_scrollb
 #[test]
 fn scrolling_to_top_triggers_archive_segment_load_and_prepends_without_jumping_or_rebuilding() {
     let size = Size::new(80, 24);
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),

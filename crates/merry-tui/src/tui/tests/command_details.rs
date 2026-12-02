@@ -31,7 +31,7 @@ fn close_hint() -> String {
 }
 
 pub(super) fn state() -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -416,7 +416,8 @@ fn inspection_toggle_and_submit_shortcuts_respect_configured_bindings() {
     let config: crate::config::TuiKeymapToml =
         toml::from_str("open_command_details = 'ctrl+f'\nsubmit = 'ctrl+b'").unwrap();
     let keymap = Keymap::from_config(&config).unwrap();
-    let mut state = TuiState::new("/repo".into(), "test".into(), keymap, TuiTheme::default());
+    let mut state =
+        TuiState::new_legacy("/repo".into(), "test".into(), keymap, TuiTheme::default());
     let call_id = completed_command(&mut state, "configured", "pwd", 0, "");
     let collapsed = draw(&mut state, 80, 24);
     assert!(collapsed.contains("Ctrl+F output"));

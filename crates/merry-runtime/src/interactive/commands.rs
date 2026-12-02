@@ -52,6 +52,11 @@ pub(super) enum InteractiveCommand {
         policy: Option<CitationCompactionPolicy>,
         ack_sender: oneshot::Sender<Result<Option<CompactionOutcome>, InteractiveError>>,
     },
+    GenerateSessionRecap {
+        /// Also suggest one next action for the turn that just finished.
+        with_next_step: bool,
+        ack_sender: oneshot::Sender<Result<(), InteractiveError>>,
+    },
     SetPlanMode {
         enabled: bool,
         ack_sender: oneshot::Sender<Result<(), InteractiveError>>,
@@ -89,6 +94,11 @@ pub(super) enum CommandDecision {
         focus: Option<String>,
         policy: Option<CitationCompactionPolicy>,
         ack_sender: oneshot::Sender<Result<Option<CompactionOutcome>, InteractiveError>>,
+    },
+    RunSessionRecap {
+        /// Whether this recap also publishes the next-step suggestion.
+        with_next_step: bool,
+        ack_sender: oneshot::Sender<Result<(), InteractiveError>>,
     },
     Close,
 }

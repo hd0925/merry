@@ -12,7 +12,7 @@ use serde_json::json;
 
 #[test]
 fn projector_projects_apply_patch_using_patch_tool_format() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -73,7 +73,7 @@ fn projector_projects_apply_patch_using_patch_tool_format() {
 
 #[test]
 fn projector_projects_apply_patch_add_file_line_numbers() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -117,7 +117,7 @@ fn projector_projects_apply_patch_add_file_line_numbers() {
 
 #[test]
 fn projector_reads_delete_and_line_counts_from_the_envelope() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -175,7 +175,7 @@ fn projector_reads_delete_and_line_counts_from_the_envelope() {
 
 #[test]
 fn projector_derives_patch_line_numbers_from_hunk_headers() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -228,7 +228,7 @@ fn projector_derives_patch_line_numbers_from_hunk_headers() {
 
 #[test]
 fn projector_replaces_failed_patch_row_without_leaving_stale_pending_row() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -304,7 +304,7 @@ fn projector_replaces_failed_patch_row_without_leaving_stale_pending_row() {
 
 #[test]
 fn renderer_shows_apply_patch_as_edited_block() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -347,7 +347,7 @@ fn renderer_shows_apply_patch_as_edited_block() {
 
 #[test]
 fn projector_expands_apply_patch_by_tool_name() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -379,7 +379,7 @@ fn projector_expands_apply_patch_by_tool_name() {
 
 #[test]
 fn projector_keeps_diff_like_non_patch_output_as_a_read_preview() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -421,7 +421,7 @@ fn projector_keeps_diff_like_non_patch_output_as_a_read_preview() {
 fn renderer_shows_patch_summary_and_colored_diff_when_expanded() {
     use crate::tui::{render::render_to_buffer, tests::find_cell_style, theme::SemanticColor};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -469,7 +469,7 @@ fn renderer_shows_patch_summary_and_colored_diff_when_expanded() {
 
 #[test]
 fn renderer_names_created_and_deleted_files_instead_of_edits() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -520,7 +520,7 @@ fn renderer_names_created_and_deleted_files_instead_of_edits() {
 
 #[test]
 fn renderer_keeps_byte_only_envelopes_readable() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -550,7 +550,7 @@ fn renderer_keeps_byte_only_envelopes_readable() {
 
 #[test]
 fn projector_truncates_large_patch_lines_while_preserving_counts_and_omitted_footer() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

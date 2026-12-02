@@ -146,7 +146,7 @@ fn syntect_log_and_source_grammars_highlight_stdout_and_stderr_without_special_c
 
 #[test]
 fn code_theme_setting_applies_to_existing_code_blocks_immediately() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

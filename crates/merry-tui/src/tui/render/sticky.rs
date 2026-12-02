@@ -250,7 +250,7 @@ mod tests {
     use std::sync::Arc;
 
     fn state_with_users(count: usize) -> TuiState {
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "test".to_owned(),
             Keymap::default(),
@@ -335,7 +335,7 @@ mod tests {
 
     #[test]
     fn sticky_header_slides_off_top_edge_one_row_at_a_time_without_popping() {
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "test".to_owned(),
             Keymap::default(),

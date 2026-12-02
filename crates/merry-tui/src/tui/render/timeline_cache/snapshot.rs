@@ -187,6 +187,8 @@ pub(crate) struct TimelineLayoutSnapshot {
     pub(crate) item_visual_starts: Vec<usize>,
     /// Sorted descriptors for `TimelineItem::User` entries with non-zero content height.
     pub(crate) user_prompts: Vec<UserPromptDescriptor>,
+    /// Blank rows reserved above the first item for top chrome.
+    pub(crate) top_inset_rows: usize,
 }
 
 impl TimelineLayoutSnapshot {
@@ -228,6 +230,7 @@ impl TimelineLayoutSnapshot {
             item_heights,
             item_content_heights,
             item_visual_starts,
+            top_inset_rows: 0,
             user_prompts,
         }
     }

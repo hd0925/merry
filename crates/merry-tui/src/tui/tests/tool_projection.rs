@@ -2,7 +2,7 @@ use crate::tui::{
     keymap::Keymap,
     projector::TuiProjector,
     render::{render_to_buffer, render_to_text},
-    state::{TimelineItem, TuiState},
+    state::{TimelineItem, ToolActivity, TuiState},
     tests::{find_cell_color, pending_batch, pending_call, pending_call_with_args, source},
     theme::TuiTheme,
 };
@@ -12,7 +12,7 @@ use serde_json::json;
 
 #[test]
 fn projector_keeps_successful_non_patch_tool_compact_and_expands_patch_tool() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -68,7 +68,7 @@ fn projector_keeps_successful_non_patch_tool_compact_and_expands_patch_tool() {
 
 #[test]
 fn projector_shows_the_specific_schema_violation_for_failed_tool_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -128,7 +128,7 @@ fn projector_shows_the_specific_schema_violation_for_failed_tool_input() {
 
 #[test]
 fn projector_describes_runtime_control_tools() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -210,7 +210,7 @@ fn projector_describes_runtime_control_tools() {
 
 #[test]
 fn projector_keeps_the_real_name_for_unknown_tools() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -247,7 +247,7 @@ fn projector_keeps_the_real_name_for_unknown_tools() {
 
 #[test]
 fn projector_renders_generic_tool_arguments_and_completed_result() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -294,7 +294,7 @@ fn projector_renders_generic_tool_arguments_and_completed_result() {
 
 #[test]
 fn projector_expands_tool_batches_in_model_order() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -333,7 +333,7 @@ fn projector_expands_tool_batches_in_model_order() {
 
 #[test]
 fn renderer_shows_tool_result_preview_below_tool_call() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -354,7 +354,7 @@ fn renderer_shows_tool_result_preview_below_tool_call() {
 
 #[test]
 fn renderer_limits_tool_result_preview_to_five_lines() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -380,7 +380,7 @@ fn renderer_limits_tool_result_preview_to_five_lines() {
 
 #[test]
 fn projector_renders_mcp_tools_with_server_and_tool_label() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -420,7 +420,7 @@ fn projector_renders_mcp_tools_with_server_and_tool_label() {
 
 #[test]
 fn projector_renders_dynamic_mcp_meta_tools_with_target_details() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -579,7 +579,7 @@ fn projector_renders_dynamic_mcp_meta_tools_with_target_details() {
 
 #[test]
 fn projector_compacts_failed_tool_result_without_raw_artifact_json() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -633,7 +633,7 @@ fn projector_compacts_failed_tool_result_without_raw_artifact_json() {
 
 #[test]
 fn projector_replaces_pending_row_with_failed_result_instead_of_leaving_stale_row() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -687,7 +687,7 @@ fn projector_replaces_pending_row_with_failed_result_instead_of_leaving_stale_ro
 
 #[test]
 fn renderer_colors_ran_title_and_shows_process_preview() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -717,7 +717,7 @@ fn renderer_colors_ran_title_and_shows_process_preview() {
 
 #[test]
 fn renderer_highlights_shell_syntax_in_ran_titles() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -754,8 +754,51 @@ fn renderer_highlights_shell_syntax_in_ran_titles() {
 }
 
 #[test]
+fn started_tools_carry_the_activity_used_by_the_status_bar() {
+    let mut state = TuiState::new_legacy(
+        "/repo".into(),
+        "gpt-test".to_owned(),
+        Keymap::default(),
+        TuiTheme::default(),
+    );
+    let mut projector = TuiProjector::default();
+    for (call_id, name) in [
+        ("call-read", "read_file"),
+        ("call-search", merry::mcp::MCP_SEARCH_TOOL),
+        ("call-patch", "apply_patch"),
+        ("call-other", "web_search"),
+    ] {
+        projector.apply(
+            RuntimeEvent::ToolCallStarted {
+                call: pending_call_with_args(call_id, name, json!({})),
+                source: source(),
+            },
+            &mut state,
+        );
+    }
+
+    let activities = state
+        .timeline()
+        .iter()
+        .filter_map(|item| match item {
+            TimelineItem::ToolRunning { activity, .. } => Some(*activity),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        activities,
+        vec![
+            ToolActivity::Reading,
+            ToolActivity::Searching,
+            ToolActivity::Editing,
+            ToolActivity::Other,
+        ]
+    );
+}
+
+#[test]
 fn renderer_colors_common_tool_title_keywords() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -790,7 +833,7 @@ fn renderer_colors_common_tool_title_keywords() {
 
 #[test]
 fn projector_formats_plan_and_todo_tools_without_raw_payload_dumps() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

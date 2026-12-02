@@ -11,7 +11,7 @@ use ratatui::layout::{Position, Size};
 
 #[test]
 fn controller_scroll_actions_move_timeline_viewport() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -35,7 +35,7 @@ fn controller_scroll_actions_move_timeline_viewport() {
 
 #[test]
 fn controller_review_previous_user_input_steps_between_user_turns() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -69,7 +69,7 @@ fn controller_review_previous_user_input_steps_between_user_turns() {
 
 #[test]
 fn controller_follow_latest_clears_every_review_and_scroll_state() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -88,7 +88,7 @@ fn controller_follow_latest_clears_every_review_and_scroll_state() {
 
 #[test]
 fn cockpit_review_still_jumps_between_user_turns() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -122,7 +122,7 @@ fn cockpit_review_still_jumps_between_user_turns() {
 
 #[test]
 fn reply_top_chip_and_shortcut_jump_to_long_final_output_start_beneath_sticky_header() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

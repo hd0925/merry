@@ -25,6 +25,11 @@ pub(crate) fn slash_input_effect(state: &mut TuiState) -> Option<ControllerEffec
                     })
                 }
                 PaletteCommand::CompactContext => Some(compact_effect(state, owned_args)),
+                PaletteCommand::SessionRecap => Some(recap_effect(state, owned_args)),
+                PaletteCommand::Welcome => Some(welcome_effect(state, owned_args.as_deref())),
+                PaletteCommand::RenameSession => {
+                    Some(rename_session_effect(state, owned_args.as_deref()))
+                }
                 PaletteCommand::CodeReview => Some(workflow_submit_effect(
                     state,
                     CodingWorkflowCommand::CodeReview,
@@ -202,7 +207,10 @@ pub(crate) fn run_palette_command(
             }
         }
         PaletteCommand::CompactContext => compact_effect(state, None),
+        PaletteCommand::SessionRecap => recap_effect(state, None),
+        PaletteCommand::Welcome => welcome_effect(state, None),
         PaletteCommand::CopyLastResponse => copy_last_response_effect(state),
+        PaletteCommand::RenameSession => rename_session_prompt_effect(state),
         PaletteCommand::SaveSession => {
             prepare_timeline_feedback(state);
             if state.is_active_run() {
@@ -237,6 +245,44 @@ pub(crate) fn run_palette_command(
     }
 }
 
+/// Seeds the composer with `/rename ` so a name can be typed.
+///
+/// A palette selection must not clobber an existing draft, so an already
+/// non-empty composer is left untouched and the usage is reported instead.
+fn rename_session_prompt_effect(state: &mut TuiState) -> ControllerEffect {
+    state.close_overlay();
+    if state
+        .plain_input_text()
+        .is_some_and(|text| !text.trim().is_empty())
+    {
+        state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "Rename unavailable".to_owned(),
+            body: "Clear the composer to start /rename <name>.".to_owned(),
+        });
+        return ControllerEffect::None;
+    }
+    state.clear_input();
+    state.insert_input_paste("/rename ");
+    ControllerEffect::None
+}
+
+/// Rejects a blank name and keeps the timeline feedback consistent with the
+/// other slash commands that report why they cannot run.
+fn rename_session_effect(state: &mut TuiState, name: Option<&str>) -> ControllerEffect {
+    prepare_timeline_feedback(state);
+    let Some(name) = name
+        .map(crate::tui::session_list::compact_session_text)
+        .filter(|name| !name.is_empty())
+    else {
+        state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "Rename failed".to_owned(),
+            body: "Usage: /rename <name>".to_owned(),
+        });
+        return ControllerEffect::None;
+    };
+    ControllerEffect::RenameSession { topic: name }
+}
+
 fn copy_last_response_effect(state: &mut TuiState) -> ControllerEffect {
     state.close_overlay();
     match state.latest_assistant_response() {
@@ -267,6 +313,54 @@ fn compact_effect(state: &mut TuiState, focus: Option<String>) -> ControllerEffe
     } else {
         ControllerEffect::CompactContext { focus }
     }
+}
+
+fn recap_effect(state: &mut TuiState, args: Option<String>) -> ControllerEffect {
+    prepare_timeline_feedback(state);
+    if args.is_some() {
+        state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "/recap takes no arguments".to_owned(),
+            body: "Type /recap on its own to summarize this session.".to_owned(),
+        });
+        return ControllerEffect::None;
+    }
+    if state.is_active_run() {
+        state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "Recap unavailable".to_owned(),
+            body: "Stop the active run before generating a session recap.".to_owned(),
+        });
+        ControllerEffect::None
+    } else {
+        ControllerEffect::SessionRecap
+    }
+}
+
+/// Shows the startup banner again, or persists an `on`/`off` preference.
+///
+/// Showing it is display-only, so it works even while a run is active.
+fn welcome_effect(state: &mut TuiState, args: Option<&str>) -> ControllerEffect {
+    state.close_overlay();
+    prepare_timeline_feedback(state);
+    match args.map(str::trim).filter(|arg| !arg.is_empty()) {
+        None if state.can_show_startup_banner() => state.show_startup_banner(),
+        None => state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "Startup banner unavailable".to_owned(),
+            body: "The banner only precedes the first turn of a new session.".to_owned(),
+        }),
+        Some(option) if option.eq_ignore_ascii_case("on") => {
+            state.set_startup_banner_preference(true)
+        }
+        Some(option) if option.eq_ignore_ascii_case("off") => {
+            state.set_startup_banner_preference(false)
+        }
+        Some(other) => state.push_timeline_item(TimelineItem::LocalCommand {
+            title: "/welcome usage".to_owned(),
+            body: format!(
+                "Unsupported option {other}. Use /welcome, /welcome on, or /welcome off."
+            ),
+        }),
+    }
+    ControllerEffect::None
 }
 
 fn workflow_submit_effect(

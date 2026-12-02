@@ -7,12 +7,13 @@ use merry::mcp::{McpDiscoveryStage, McpFailureKind, McpServerDiagnostic, McpServ
 
 #[test]
 fn mcp_warnings_remain_visible_in_the_tui_after_startup() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         std::path::PathBuf::from("workspace"),
         "fixture".to_owned(),
         Keymap::default(),
         TuiTheme::default(),
     );
+    state.retire_startup_banner();
     let warning = McpServerDiagnostic::new(
         ToolSourceId::new("offline").unwrap(),
         McpServerIssue::Unavailable {

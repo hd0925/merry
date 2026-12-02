@@ -306,7 +306,7 @@ fn successful_read_file_image_and_pdf_outputs_project_summaries_live_and_on_resu
 }
 
 fn read_state(show_output: bool) -> TuiState {
-    TuiState::new(
+    TuiState::new_legacy(
         "/repo".into(),
         "test-model".to_owned(),
         Keymap::default(),

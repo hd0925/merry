@@ -18,7 +18,7 @@ use ratatui::{
 };
 
 fn state(markdown: &str) -> TuiState {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -235,7 +235,7 @@ fn dragging_can_start_from_the_timeline_edge() {
 
 #[test]
 fn dragging_strips_timeline_decoration_from_markdown_output() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -292,7 +292,7 @@ fn dragging_preserves_literal_controls_and_rail_glyphs_in_content() {
 
 #[test]
 fn dragging_local_code_strips_both_local_gutter_and_code_rail() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),

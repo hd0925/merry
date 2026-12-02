@@ -178,9 +178,9 @@ pub(super) struct SubagentState {
     pub(super) event_sink: SubagentEventSink,
 }
 
-pub(super) struct RuntimeInner {
+pub(crate) struct RuntimeInner {
     pub(super) session_id: SessionId,
-    pub(super) session: Arc<Mutex<SessionState>>,
+    pub(crate) session: Arc<Mutex<SessionState>>,
     pub(super) active_step: Arc<AtomicBool>,
     pub(super) closed: AtomicBool,
     pub(super) event_buffer_size: NonZeroUsize,

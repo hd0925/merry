@@ -55,7 +55,7 @@ fn find_text_position(buffer: &ratatui::buffer::Buffer, needle: &str) -> Option<
 
 #[test]
 fn subagent_card_and_status_chip_open_fullscreen_takeover_and_switch_agents() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -199,7 +199,7 @@ fn subagent_card_and_status_chip_open_fullscreen_takeover_and_switch_agents() {
 
 #[test]
 fn subagent_display_name_renders_across_task_dock_timeline_and_takeover_while_routing_by_id() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

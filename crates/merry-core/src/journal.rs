@@ -93,6 +93,16 @@ pub enum RuntimeJournalPayload {
         /// Number of history items covered by the new checkpoint.
         covered_history_item_count: usize,
     },
+    /// A session recap line was recorded for display at a turn boundary.
+    SessionRecap {
+        /// One-line recap text; display-only and never sent to the model.
+        text: String,
+    },
+    /// One concrete next action was recorded for the turn that just finished.
+    NextStepSuggestion {
+        /// The suggested action; display-only and never sent to the model.
+        text: String,
+    },
     /// Session usage was updated from a provider-reported model response.
     SessionUsageUpdated { usage: SessionUsage },
     /// Incremental assistant text output from the active model stream.

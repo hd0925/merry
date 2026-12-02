@@ -813,6 +813,41 @@ impl AgentLoopControl {
             })?
     }
 
+    /// Generates and records one display-only session recap line at an idle boundary.
+    ///
+    /// The recap never enters the transcript. Returns
+    /// [`InteractiveError::RecapRequiresIdle`] immediately when another phase
+    /// already owns the runtime.
+    pub async fn generate_session_recap(&self) -> Result<(), InteractiveError> {
+        self.request_session_recap(false).await
+    }
+
+    /// Asks for the recap together with one suggested next action.
+    ///
+    /// The automatic path uses this so a returned-to composer shows what to do
+    /// about the turn that just finished instead of repeating the recap.
+    pub async fn generate_session_recap_with_next_step(&self) -> Result<(), InteractiveError> {
+        self.request_session_recap(true).await
+    }
+
+    async fn request_session_recap(&self, with_next_step: bool) -> Result<(), InteractiveError> {
+        let (ack_sender, ack_receiver) = oneshot::channel();
+        self.command_sender
+            .send(InteractiveCommand::GenerateSessionRecap {
+                with_next_step,
+                ack_sender,
+            })
+            .await
+            .map_err(|_| InteractiveError::CommandChannelClosed {
+                run_id: self.run_id,
+            })?;
+        ack_receiver
+            .await
+            .map_err(|_| InteractiveError::CommandChannelClosed {
+                run_id: self.run_id,
+            })?
+    }
+
     /// Toggles Plan Mode on or off (works both while idle and mid-turn).
     pub async fn set_plan_mode(&self, enabled: bool) -> Result<(), InteractiveError> {
         let (ack_sender, ack_receiver) = oneshot::channel();

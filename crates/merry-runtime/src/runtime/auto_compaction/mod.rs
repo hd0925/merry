@@ -50,7 +50,7 @@ pub(super) use install::{
 };
 pub(super) use manual::compact_context_once_inner;
 pub(super) use plan::plan_compaction_attempt;
-use source::manual_compaction_budget;
+pub(crate) use source::manual_compaction_budget;
 
 pub(super) async fn compaction_preparation_for_budget(
     inner: &RuntimeInner,
@@ -127,7 +127,7 @@ pub(super) async fn compaction_input_for_policy(
 }
 
 /// Parameters the runtime keeps so it can rebuild a compaction request under a budget.
-pub(super) struct CompactionRequestBudget {
+pub(crate) struct CompactionRequestBudget {
     pub(super) source: crate::compaction::CompactionRequestSource,
     pub(super) policy: CitationCompactionPolicy,
     pub(super) resolved_budget: ResolvedCitationCompactionBudget,
@@ -143,6 +143,21 @@ pub(super) struct CompactionRequestBudget {
 }
 
 impl CompactionRequestBudget {
+    /// Builds the preparation for this budget against an already locked session.
+    pub(crate) fn prepared_from_session(
+        &self,
+        session: &SessionState,
+    ) -> Result<Option<CompactionPreparation>, RuntimeError> {
+        build_preparation_for_shape(
+            session,
+            self.policy,
+            self.resolved_budget,
+            self.window_budget,
+            self.shape,
+            CompactionCoverageBudget::unbounded(),
+        )
+    }
+
     /// Reserves the hard accepted summary and a bounded raw-tail target.
     /// The install-time body is that sum plus fixed context, not half the body budget.
     /// Both manual and automatic planning account for tools and output.

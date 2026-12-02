@@ -273,6 +273,11 @@ impl TuiState {
                 self.sync_active_ui_preferences();
                 true
             }
+            SettingItem::StartupBanner => {
+                cycle_opt_bool(&mut self.preferences.startup_banner, direction);
+                self.sync_active_ui_preferences();
+                true
+            }
             SettingItem::CopyButtonPosition => {
                 cycle_slice(
                     &mut self.preferences.copy_button_position,
@@ -305,6 +310,10 @@ impl TuiState {
             }
             SettingItem::AutoCompaction => {
                 cycle_opt_bool(&mut self.preferences.auto_compaction_enabled, direction);
+                true
+            }
+            SettingItem::AutoSessionRecap => {
+                cycle_opt_bool(&mut self.preferences.auto_session_recap, direction);
                 true
             }
             SettingItem::ContextStrategy => {
@@ -439,6 +448,11 @@ impl TuiState {
                 self.sync_active_ui_preferences();
                 true
             }
+            SettingItem::StartupBanner => {
+                self.preferences.startup_banner = None;
+                self.sync_active_ui_preferences();
+                true
+            }
             SettingItem::CopyButtonPosition => {
                 self.preferences.copy_button_position = None;
                 self.sync_active_ui_preferences();
@@ -476,6 +490,10 @@ impl TuiState {
             }
             SettingItem::AutoCompaction => {
                 self.preferences.auto_compaction_enabled = None;
+                true
+            }
+            SettingItem::AutoSessionRecap => {
+                self.preferences.auto_session_recap = None;
                 true
             }
             SettingItem::ContextStrategy => {
@@ -565,6 +583,7 @@ impl TuiState {
             SettingItem::TransparentBackground => self.preferences.transparent_background.is_some(),
             SettingItem::Animations => self.preferences.animations.is_some(),
             SettingItem::BrandMark => self.preferences.brand_mark.is_some(),
+            SettingItem::StartupBanner => self.preferences.startup_banner.is_some(),
             SettingItem::MaxReadingWidth => self.preferences.max_reading_width.is_some(),
             SettingItem::TextSizing => self.preferences.text_sizing.is_some(),
             SettingItem::HeaderItem(_) => self.preferences.header_items.is_some(),
@@ -584,6 +603,7 @@ impl TuiState {
             }
             SettingItem::ContextWindow => self.preferences.context_window_tokens.is_some(),
             SettingItem::AutoCompaction => self.preferences.auto_compaction_enabled.is_some(),
+            SettingItem::AutoSessionRecap => self.preferences.auto_session_recap.is_some(),
             SettingItem::ContextStrategy => self.preferences.compaction_strategy.is_some(),
             SettingItem::RetainedModelTurns => self.preferences.retained_model_turns.is_some(),
             SettingItem::Subagents => self.preferences.subagents_enabled.is_some(),

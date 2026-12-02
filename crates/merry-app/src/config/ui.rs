@@ -255,16 +255,19 @@ pub enum HeaderItemKind {
     Cache,
     Rate,
     Tokens,
+    /// Build version, drawn in the startup banner rather than the status bar.
+    Version,
 }
 
 impl HeaderItemKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Workspace,
         Self::Model,
         Self::Context,
         Self::Cache,
         Self::Rate,
         Self::Tokens,
+        Self::Version,
     ];
 
     pub const DEFAULT_ITEMS: [Self; 5] = [
@@ -467,6 +470,8 @@ pub struct TuiUiConfig {
     pub show_successful_command_output: bool,
     pub mouse_scroll_lines: usize,
     pub animations: bool,
+    /// Whether the startup banner with the brand logo and version is shown.
+    pub startup_banner: bool,
     pub max_reading_width: u16,
     pub text_sizing: TextSizingMode,
     pub brand_mark: BrandMarkMode,
@@ -482,6 +487,7 @@ impl Default for TuiUiConfig {
             show_successful_command_output: true,
             mouse_scroll_lines: DEFAULT_MOUSE_SCROLL_LINES,
             animations: true,
+            startup_banner: true,
             max_reading_width: DEFAULT_MAX_READING_WIDTH,
             text_sizing: TextSizingMode::Off,
             brand_mark: BrandMarkMode::Emoji,

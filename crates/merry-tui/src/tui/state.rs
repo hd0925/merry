@@ -23,9 +23,9 @@ use std::{
 pub(crate) use timeline::TIMELINE_REVIEW_IDLE_TIMEOUT;
 pub(crate) use timeline::TimelineAnchor;
 pub(crate) use views::{
-    CommandFailure, CommandView, LiveCommandOutput, MAX_EXPANDED_PATCH_LINES, PatchChangeView,
-    PatchLineKind, PatchLineView, PatchOperationView, PendingQueueEditor, QueuePreviewState,
-    TimelineItem, ToolOutputPreview,
+    CommandFailure, CommandView, LiveCommandOutput, MAX_EXPANDED_PATCH_LINES, NextStepHint,
+    PatchChangeView, PatchLineKind, PatchLineView, PatchOperationView, PendingQueueEditor,
+    QueuePreviewState, TimelineItem, ToolActivity, ToolOutputPreview,
 };
 
 mod archive_paging;
@@ -80,6 +80,13 @@ pub(crate) struct TuiState {
     next_timeline_version: u64,
     timeline_cache: crate::tui::render::timeline_cache::TimelineRenderCache,
     show_successful_command_output: bool,
+    /// Whether this session may still show the startup banner.
+    startup_banner_visible: bool,
+    auto_session_recap: bool,
+    auto_recap_requested: bool,
+    next_step_hint: Option<String>,
+    next_step_hint_dismissed: bool,
+    session_topic: Option<String>,
     copy_button_position: crate::config::CopyButtonPosition,
     mouse_scroll_lines: usize,
     animations: bool,
@@ -158,6 +165,7 @@ impl TimelineReviewTarget {
 }
 
 impl TuiState {
+    /// Builds a state for a new session, which opens with the startup banner.
     pub(crate) fn new(
         workspace_root: PathBuf,
         model_label: String,
@@ -187,6 +195,12 @@ impl TuiState {
             next_timeline_version: 1,
             timeline_cache: crate::tui::render::timeline_cache::TimelineRenderCache::default(),
             show_successful_command_output: true,
+            startup_banner_visible: true,
+            auto_session_recap: true,
+            auto_recap_requested: false,
+            next_step_hint: None,
+            next_step_hint_dismissed: false,
+            session_topic: None,
             copy_button_position: crate::config::CopyButtonPosition::default(),
             mouse_scroll_lines: crate::config::DEFAULT_MOUSE_SCROLL_LINES,
             animations: true,
@@ -292,6 +306,23 @@ impl TuiState {
         }
     }
 
+    /// Builds a state for surfaces that are not a new session start.
+    ///
+    /// Replayed transcripts, re-rendered views, and tests assert on session
+    /// content, so they opt out of the launch card instead of rendering a
+    /// second header above what they are checking.
+    #[cfg(test)]
+    pub(crate) fn new_legacy(
+        workspace_root: PathBuf,
+        model_label: String,
+        keymap: Keymap,
+        theme: TuiTheme,
+    ) -> Self {
+        let mut state = Self::new(workspace_root, model_label, keymap, theme);
+        state.retire_startup_banner();
+        state
+    }
+
     /// Sets the display-only success-output policy without changing runtime artifacts.
     pub(crate) fn with_successful_command_output(mut self, show_output: bool) -> Self {
         self.show_successful_command_output = show_output;
@@ -380,6 +411,47 @@ impl TuiState {
         self.brand_mark
     }
 
+    /// Grants the upcoming render of a fresh session one startup banner.
+    pub(crate) fn with_startup_banner(mut self, enabled: bool) -> Self {
+        self.startup_banner_visible = enabled;
+        self
+    }
+
+    /// Whether the banner may be drawn at all for this session.
+    ///
+    /// The banner is display-only chrome, so it never enters the timeline,
+    /// transcript, or provider-visible context.
+    pub(crate) fn startup_banner_visible(&self) -> bool {
+        self.startup_banner_visible && self.startup_banner_enabled()
+    }
+
+    /// Retires the banner once a turn was taken.
+    ///
+    /// The session now has its own content, so a later `/welcome` must not
+    /// re-insert a logo card above it.
+    pub(crate) fn retire_startup_banner(&mut self) {
+        self.startup_banner_visible = false;
+    }
+
+    /// Re-arms the banner for the next frame.
+    ///
+    /// Session content is not cleared, so the renderer still hides the banner
+    /// whenever the conversation already owns the timeline rows.
+    pub(crate) fn show_startup_banner(&mut self) {
+        self.startup_banner_visible = self.startup_banner_enabled() && self.timeline.is_empty();
+    }
+
+    /// Whether `/welcome` can put the banner back on screen.
+    pub(crate) fn can_show_startup_banner(&self) -> bool {
+        self.startup_banner_enabled() && self.timeline.is_empty()
+    }
+
+    /// Persists `/welcome on|off` through the same preference path as Settings.
+    pub(crate) fn set_startup_banner_preference(&mut self, enabled: bool) {
+        self.preferences.startup_banner = Some(enabled);
+        self.sync_active_ui_preferences();
+    }
+
     pub(crate) fn primary_brand_badge(&self) -> &'static str {
         crate::tui::glyphs::primary_badge(self.brand_mark)
     }
@@ -461,6 +533,74 @@ impl TuiState {
         self.show_successful_command_output
     }
 
+    /// Whether a completed turn automatically generates a recap line.
+    pub(crate) fn auto_session_recap(&self) -> bool {
+        self.auto_session_recap
+    }
+
+    /// Whether an automatic recap is already in flight for the current turn.
+    pub(crate) fn auto_recap_requested(&self) -> bool {
+        self.auto_recap_requested
+    }
+
+    /// Claims the per-turn automatic recap slot so one turn spawns at most one.
+    pub(crate) fn mark_auto_recap_requested(&mut self) {
+        self.auto_recap_requested = true;
+    }
+
+    /// The recap's next step, unless it is already used or the user is drafting.
+    pub(crate) fn next_step_hint(&self) -> Option<NextStepHint<'_>> {
+        let text = self.next_step_hint.as_deref()?;
+        Some(
+            if !self.next_step_hint_dismissed && self.plain_input_text() == Some("") {
+                NextStepHint::Accepted(text)
+            } else {
+                NextStepHint::Dismissed
+            },
+        )
+    }
+
+    /// Stores the suggestion shown in the empty composer until it is used.
+    pub(crate) fn set_next_step_hint(&mut self, text: String) {
+        self.next_step_hint = Some(text);
+        self.next_step_hint_dismissed = false;
+    }
+
+    /// Turns the visible suggestion into the draft, exactly as if it were typed.
+    ///
+    /// Tab lands here while the hint is showing: the sentence becomes the draft
+    /// so the human can edit it or press Enter to send it. Returns whether a
+    /// hint was actually filled in.
+    pub(crate) fn accept_next_step_hint(&mut self) -> bool {
+        let Some(text) = self.next_step_hint.clone() else {
+            return false;
+        };
+        if self.next_step_hint_dismissed || self.plain_input_text() != Some("") {
+            return false;
+        }
+        self.clear_input();
+        self.insert_input_paste(&text);
+        true
+    }
+
+    /// Retires the suggestion once the user sends the turn it points at.
+    pub(crate) fn dismiss_next_step_hint(&mut self) {
+        if self.next_step_hint.is_some() && !self.next_step_hint_dismissed {
+            self.next_step_hint = None;
+            self.next_step_hint_dismissed = true;
+        }
+    }
+
+    /// The topic to render in the status dock, `None` when the session has none.
+    pub(crate) fn status_bar_session_topic(&self) -> Option<&str> {
+        self.session_topic.as_deref()
+    }
+
+    /// Adopts the persisted session name so the status dock can show it.
+    pub(crate) fn set_session_topic(&mut self, topic: Option<String>) {
+        self.session_topic = topic;
+    }
+
     pub(crate) fn plan(&self) -> &PlanUiState {
         &self.plan
     }
@@ -525,6 +665,10 @@ impl TuiState {
             .preferences
             .copy_button_position
             .unwrap_or(self.settings_defaults.copy_button_position);
+        self.auto_session_recap = self
+            .preferences
+            .auto_session_recap
+            .unwrap_or(self.settings_defaults.auto_session_recap);
     }
 
     pub(crate) fn replace_settings_defaults(&mut self, defaults: TuiSettingsDefaults) {
@@ -542,6 +686,13 @@ impl TuiState {
     pub(crate) fn replace_preferences(&mut self, preferences: TuiPreferences) {
         self.preferences = preferences;
         self.sync_active_ui_preferences();
+    }
+
+    /// Current startup-banner policy, resolved from preferences over config defaults.
+    pub(crate) fn startup_banner_enabled(&self) -> bool {
+        self.preferences
+            .startup_banner
+            .unwrap_or(self.settings_defaults.startup_banner)
     }
 
     pub(crate) fn timeline(&self) -> &[TimelineItem] {

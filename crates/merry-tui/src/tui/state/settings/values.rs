@@ -83,6 +83,10 @@ impl TuiState {
                 self.preferences.show_successful_command_output,
                 self.settings_defaults.show_successful_command_output,
             ),
+            SettingItem::StartupBanner => opt_bool_value(
+                self.preferences.startup_banner,
+                self.settings_defaults.startup_banner,
+            ),
             SettingItem::CopyButtonPosition => self.preferences.copy_button_position.map_or_else(
                 || {
                     format!(
@@ -146,6 +150,10 @@ impl TuiState {
             SettingItem::AutoCompaction => opt_bool_value(
                 self.preferences.auto_compaction_enabled,
                 self.settings_defaults.auto_compaction_enabled,
+            ),
+            SettingItem::AutoSessionRecap => opt_bool_value(
+                self.preferences.auto_session_recap,
+                self.settings_defaults.auto_session_recap,
             ),
             SettingItem::ContextStrategy => self
                 .preferences

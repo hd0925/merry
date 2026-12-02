@@ -123,6 +123,8 @@ impl Eq for TimelineRenderCache {}
 pub(crate) struct ViewportResolveRequest<'a> {
     pub(crate) context: TimelineCacheContext,
     pub(crate) len: usize,
+    /// Blank rows kept above the first item so chrome can occupy the top band.
+    pub(crate) top_inset_rows: usize,
     pub(crate) viewport_height: u16,
     pub(crate) is_follow_bottom: bool,
     pub(crate) extra_required: &'a [usize],
@@ -170,6 +172,7 @@ impl TimelineRenderCache {
                 item_heights: Vec::new(),
                 item_content_heights: Vec::new(),
                 item_visual_starts: vec![0],
+                top_inset_rows: request.top_inset_rows,
                 user_prompts: Vec::new(),
             };
         }
@@ -452,6 +455,7 @@ impl TimelineRenderCache {
             item_heights: heights,
             item_content_heights: content_heights,
             item_visual_starts,
+            top_inset_rows: request.top_inset_rows,
             user_prompts,
         }
     }

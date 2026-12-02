@@ -206,6 +206,7 @@ async fn tui_api_runs_full_turn_with_custom_shell_runner_and_separate_memory_dir
         .wait_until_contains("custom-shell-turn-finished")
         .await;
 
+    provider.wait_for_recap_request().await;
     let recorded = shell_runner.recorded_commands();
     assert_eq!(recorded.len(), 1, "expected 1 custom shell call");
     assert!(
@@ -215,11 +216,22 @@ async fn tui_api_runs_full_turn_with_custom_shell_runner_and_separate_memory_dir
         "expected custom shell runner to receive command, got {recorded:?}"
     );
     let requests = provider.recorded_requests();
-    assert_eq!(requests.len(), 2, "expected tool-call turn + final turn");
+    // The settled turn also spawns one automatic session recap request, which
+    // is why the count is one above the tool-call and final turns.
+    assert_eq!(
+        requests.len(),
+        3,
+        "expected tool-call turn + final turn + automatic recap"
+    );
     let continuation_json = serde_json::to_string(&requests[1]).expect("serialize request");
     assert!(
         continuation_json.contains("custom-shell-output"),
         "expected custom shell output in continuation"
+    );
+    let recap_json = serde_json::to_string(&requests[2]).expect("serialize request");
+    assert!(
+        recap_json.contains("<merry_conversation>"),
+        "expected the automatic recap to read the conversation window"
     );
 
     // State and durable memory stay isolated in their configured directories.
@@ -284,8 +296,10 @@ async fn tui_api_with_local_process_config_executes_real_local_command() {
         .wait_until_contains("local-process-turn-finished")
         .await;
 
+    provider.wait_for_recap_request().await;
     let requests = provider.recorded_requests();
-    assert_eq!(requests.len(), 2);
+    // The settled turn also spawns one automatic session recap request.
+    assert_eq!(requests.len(), 3);
     let continuation_json = serde_json::to_string(&requests[1]).expect("serialize req");
     assert!(
         continuation_json.contains("from-local-process-backend"),
@@ -345,8 +359,10 @@ async fn tui_api_default_disabled_process_fails_shell_cleanly_while_read_file_wo
     handle.send_input(b"check tools\r".to_vec()).expect("input");
     capture.wait_until_contains("read-ok-shell-disabled").await;
 
+    provider.wait_for_recap_request().await;
     let requests = provider.recorded_requests();
-    assert_eq!(requests.len(), 3);
+    // Three turn requests plus the automatic recap that follows the settled turn.
+    assert_eq!(requests.len(), 4);
     let after_read = serde_json::to_string(&requests[1]).expect("serialize req 1");
     assert!(
         after_read.contains("hello-from-in-process-fs"),
@@ -510,8 +526,10 @@ async fn tui_api_with_local_workspace_sandbox_honors_platform_probe() {
         .expect("input");
     capture.wait_until_contains("sandbox-turn-finished").await;
 
+    provider.wait_for_recap_request().await;
     let requests = provider.recorded_requests();
-    assert_eq!(requests.len(), 2);
+    // The settled turn also spawns one automatic session recap request.
+    assert_eq!(requests.len(), 3);
     let continuation_json = serde_json::to_string(&requests[1]).expect("serialize req");
     assert!(
         continuation_json.contains("inside-workspace-sandbox"),

@@ -8,7 +8,7 @@ use crate::{
         projector::{StartedToolView, mcp_output::parse_mcp_tool_name},
         state::{
             CommandFailure, CommandView, MAX_EXPANDED_PATCH_LINES, PatchChangeView, PatchLineKind,
-            PatchLineView, PatchOperationView, TimelineItem, ToolOutputPreview,
+            PatchLineView, PatchOperationView, TimelineItem, ToolActivity, ToolOutputPreview,
         },
         tool_error::compact_failed_tool_body,
     },
@@ -58,6 +58,22 @@ pub(super) fn started_tool_title_and_detail(
     let detail = tui_tool_detail(name, arguments);
     let title = tui_tool_title(name);
     (title.to_owned(), detail)
+}
+
+/// Classifies an active tool call for the status bar's phase label.
+///
+/// The mapping is deliberately coarse: it names the kind of work a person can
+/// see happening, not every distinct tool.
+pub(super) fn tui_tool_activity(name: &str) -> ToolActivity {
+    match name {
+        READ_FILE_TOOL => ToolActivity::Reading,
+        merry::mcp::MCP_SEARCH_TOOL => ToolActivity::Searching,
+        "run_process" | "read_background_process" | "stop_background_process" => {
+            ToolActivity::Running
+        }
+        APPLY_PATCH_TOOL | "write_plan" | "update_todos" => ToolActivity::Editing,
+        _ => ToolActivity::Other,
+    }
 }
 
 pub(super) fn tui_tool_title(name: &str) -> &'static str {

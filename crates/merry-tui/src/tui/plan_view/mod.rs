@@ -538,6 +538,7 @@ fn fresh_plan_child_state(parent: &TuiState, plan: &PlanDocument) -> TuiState {
         parent.keymap().clone(),
         parent.theme().clone(),
     )
+    .with_startup_banner(false)
     .with_successful_command_output(parent.show_successful_command_output())
     .with_copy_button_position(parent.copy_button_position())
     .with_brand_mark(parent.brand_mark())

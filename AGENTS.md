@@ -245,6 +245,14 @@ not require mechanically moving every existing module in one change.
   compatibility is not required. Do not serialize internal-only details.
 - Schema-generating types are small, documented, and covered by snapshot-style
   checks once their surface stabilizes.
+- Fields read back from a durable file must be accepted by the reader before
+  any writer emits them. `TuiSessionMetadata` in `merry-tui` is
+  `deny_unknown_fields`, so one unreadable `meta.json` used to fail the whole
+  resume picker; readers skip such entries and log the cause instead of
+  propagating the parse error.
+- When a caller-defined field is added to a `deny_unknown_fields` struct, a
+  regression test that feeds "an unknown field" must use a genuinely unknown
+  key, never the field just added, or it silently inverts its assertion.
 
 ## Git And Change Safety
 
@@ -569,6 +577,10 @@ paths. They are not a way to count changed lines or restate implementation.
 - For every change, run `git diff --check` and inspect `git status --short`.
   Separate baseline failures from regressions and record environment limits and
   remaining risk for blocked checks.
+- Do not use `git stash` to obtain a clean baseline for comparison. It captures
+  the working tree, including uncommitted work in progress, and quietly removes
+  it from the tree. Use `git worktree add <dir> <commit>` for a clean checkout
+  instead, and remove it afterwards.
 - Rust changes require, when applicable:
 
   ```bash

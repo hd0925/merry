@@ -141,7 +141,7 @@ fn estimates_remain_available_when_a_provider_does_not_report_usage() {
 
 #[test]
 fn header_shows_tool_only_response_rate_and_preserves_context_on_narrow_screens() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

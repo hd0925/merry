@@ -61,19 +61,41 @@ pub(crate) fn render_timeline_pane(frame: &mut Frame<'_>, state: &TuiState, regi
         timeline.total_rows(),
     );
     if body.is_empty() {
+        super::startup_banner::render_startup_banner(frame, state, content_region);
         let comments = comment_overlay(state, &timeline, content_region.width);
         paint_comment_overlay(frame, state, &comments, &split, header, body);
         return;
     }
+    let comments = comment_overlay(state, &timeline, content_region.width);
+    let folds = command_fold_marks(state, &timeline, body, body_scroll);
+    let inset_rows = timeline.top_inset_rows;
+    let (viewport, inset) = if inset_rows > 0 && body_scroll < inset_rows {
+        (
+            timeline.viewport_slice(0, body.height.saturating_sub(inset_rows as u16)),
+            inset_rows - body_scroll,
+        )
+    } else {
+        (timeline.viewport_slice(body_scroll, body.height), 0)
+    };
+    let inset = u16::try_from(inset).unwrap_or(0).min(body.height);
+    let banner_region = Rect {
+        y: body.y.saturating_sub(inset),
+        ..body
+    };
+    let body = Rect {
+        y: body.y.saturating_add(inset),
+        height: body.height.saturating_sub(inset),
+        ..body
+    };
     if let Some(selection) = state.text_selection()
         && selection.area() == body
     {
         selection.render(frame.buffer_mut());
         return;
     }
-    let comments = comment_overlay(state, &timeline, content_region.width);
-    let folds = command_fold_marks(state, &timeline, body, body_scroll);
-    let viewport = timeline.viewport_slice(body_scroll, body.height);
+    if inset > 0 {
+        super::startup_banner::render_startup_banner(frame, state, banner_region);
+    }
     frame.render_widget(
         Paragraph::new(viewport.lines)
             .wrap(Wrap { trim: false })
@@ -146,6 +168,31 @@ pub(super) fn assistant_lines(
         }
     }
     rendered
+}
+
+/// One display-only recap line: a dim rule, the recap sentence, then a closing rule.
+///
+/// The recap is prose rather than a tool result, so it never shares a row with
+/// a tool title and never carries inline-code styling.
+pub(super) fn recap_lines(state: &TuiState, text: &str) -> Vec<Line<'static>> {
+    let rule_width = 12_usize;
+    let style = semantic_style(state, SemanticColor::Muted).add_modifier(Modifier::ITALIC);
+    let rule = Span::styled(
+        "─".repeat(rule_width),
+        semantic_style(state, SemanticColor::Border),
+    );
+    vec![
+        Line::from(vec![
+            rule.clone(),
+            Span::styled(
+                " recap ".to_owned(),
+                semantic_style(state, SemanticColor::Muted),
+            ),
+            rule.clone(),
+        ]),
+        Line::from(vec![Span::styled(text.to_owned(), style)]),
+        Line::from(vec![rule]),
+    ]
 }
 
 pub(super) fn muted_lines(state: &TuiState, title: &str, detail: &str) -> Vec<Line<'static>> {

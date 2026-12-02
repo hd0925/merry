@@ -319,6 +319,54 @@ async fn test_tui_runtime_session(
 }
 
 #[tokio::test]
+async fn rename_session_persists_the_name_and_survives_generated_topics() {
+    let workspace = tempfile::tempdir().expect("workspace tempdir");
+    let sessions = tempfile::tempdir().expect("sessions tempdir");
+    let provider = Arc::new(crate::testing::ScriptedProvider::new(Vec::new()));
+    let mut session = test_tui_runtime_session(
+        workspace.path(),
+        sessions.path(),
+        "renamed-tui-session",
+        provider,
+    )
+    .await;
+    let session_id = session.metadata.session_id.clone();
+    let store = TuiSessionStore::new(sessions.path().to_path_buf());
+
+    let saved = session
+        .rename_session("  Investigate Ark drop  ".to_owned())
+        .await
+        .expect("rename should persist");
+    assert_eq!(saved, "Investigate Ark drop");
+
+    let written = store
+        .read_metadata(&session_id)
+        .expect("metadata read")
+        .expect("metadata should exist");
+    assert_eq!(written.topic.as_deref(), Some("Investigate Ark drop"));
+    assert!(
+        written.topic_renamed,
+        "the rename flag must be persisted so a resume keeps the chosen name"
+    );
+
+    // A later turn and an explicit save must not adopt a generated topic.
+    session
+        .sync_metadata_on_turn_settled(Some("generated topic".to_owned()))
+        .await;
+    assert_eq!(
+        session.metadata.topic.as_deref(),
+        Some("Investigate Ark drop"),
+        "turn settlement must not overwrite a renamed session"
+    );
+    session.apply_generated_topic().await;
+    assert_eq!(
+        session.metadata.topic.as_deref(),
+        Some("Investigate Ark drop"),
+        "the save path must not overwrite a renamed session"
+    );
+}
+
+#[tokio::test]
 async fn untouched_session_writes_no_metadata_and_cleans_up_on_discard() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
     let sessions = tempfile::tempdir().expect("sessions tempdir");

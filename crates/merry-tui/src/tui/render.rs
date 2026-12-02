@@ -48,13 +48,18 @@ mod sticky;
 pub(crate) mod task_dock;
 
 mod composer;
+pub(crate) mod startup_banner;
 
 mod timeline;
 pub(crate) mod timeline_cache;
 pub(crate) mod timeline_layout;
 mod timeline_pointer;
 
-pub(crate) const STATUS_HEIGHT: u16 = 1;
+/// The status dock holds an action row, preceded by the session-name row when
+/// the session actually has a name.
+pub(crate) fn status_height(state: &TuiState) -> u16 {
+    1 + u16::from(state.status_bar_session_topic().is_some())
+}
 
 const HEADER_HEIGHT: u16 = 1;
 
@@ -72,7 +77,7 @@ pub(crate) fn prepare_viewport(state: &mut TuiState, size: ratatui::layout::Size
             queue: heights.queue,
             completion: heights.completion,
             input: heights.input,
-            status: STATUS_HEIGHT,
+            status: status_height(state),
         },
     );
     let selection_matches_size = state.overlay().is_none()
@@ -98,7 +103,7 @@ pub(crate) fn render(frame: &mut Frame<'_>, state: &TuiState) {
             queue: pane_heights.queue,
             completion: pane_heights.completion,
             input: pane_heights.input,
-            status: STATUS_HEIGHT,
+            status: status_height(state),
         },
     );
 
@@ -251,6 +256,34 @@ fn status_background_style(state: &TuiState) -> Style {
         .map_or_else(Style::default, |color| Style::default().bg(color))
 }
 
+/// Splits the status dock into the optional session-name row and the action row.
+///
+/// Rendering and pointer hit-testing both go through this split, so chips stay
+/// clickable on the row they are actually drawn on.
+pub(crate) fn status_dock_rows(region: Rect) -> (Rect, Rect) {
+    if region.height >= 2 {
+        (
+            Rect {
+                height: 1,
+                ..region
+            },
+            Rect {
+                y: region.y.saturating_add(1),
+                height: 1,
+                ..region
+            },
+        )
+    } else {
+        (
+            Rect {
+                height: 0,
+                ..region
+            },
+            region,
+        )
+    }
+}
+
 fn render_status(frame: &mut Frame<'_>, state: &TuiState, region: Rect) {
     if region.is_empty() {
         return;
@@ -259,6 +292,17 @@ fn render_status(frame: &mut Frame<'_>, state: &TuiState, region: Rect) {
     frame.render_widget(Block::default().style(bg_style), region);
 
     let left_pad = if region.width >= 40 { " " } else { "" };
+    let (name_region, action_region) = status_dock_rows(region);
+    if name_region.height > 0
+        && let Some(topic) = state.status_bar_session_topic()
+    {
+        let text = format!("{left_pad}{topic}");
+        frame.render_widget(
+            Paragraph::new(truncate_columns(&text, usize::from(name_region.width)))
+                .style(semantic_style(state, SemanticColor::Muted).patch(bg_style)),
+            name_region,
+        );
+    }
     if let Some(feedback) = state.clipboard_feedback() {
         let color = if feedback.failed {
             SemanticColor::Error
@@ -267,20 +311,22 @@ fn render_status(frame: &mut Frame<'_>, state: &TuiState, region: Rect) {
         };
         let text = format!("{left_pad}{}", feedback.message);
         frame.render_widget(
-            Paragraph::new(truncate_columns(&text, usize::from(region.width)))
+            Paragraph::new(truncate_columns(&text, usize::from(action_region.width)))
                 .style(semantic_style(state, color).patch(bg_style)),
-            region,
+            action_region,
         );
         return;
     }
 
-    let chips = status_chips(state, region, &status_actions(state));
+    let chips = status_chips(state, action_region, &status_actions(state));
     let text_limit = chips
         .first()
         .map_or(usize::from(region.width), |(_, chip)| {
-            usize::from(chip.x.saturating_sub(region.x).saturating_sub(1))
+            usize::from(chip.x.saturating_sub(action_region.x).saturating_sub(1))
         });
-    let text_width = u16::try_from(text_limit).unwrap_or(0).min(region.width);
+    let text_width = u16::try_from(text_limit)
+        .unwrap_or(0)
+        .min(action_region.width);
     if text_width > 0 {
         let clock = MotionClock::now();
         let mut spans = Vec::new();
@@ -316,7 +362,7 @@ fn render_status(frame: &mut Frame<'_>, state: &TuiState, region: Rect) {
             Paragraph::new(Line::from(fitted)).style(bg_style),
             Rect {
                 width: text_width,
-                ..region
+                ..action_region
             },
         );
     }
@@ -326,8 +372,8 @@ fn render_status(frame: &mut Frame<'_>, state: &TuiState, region: Rect) {
             Paragraph::new(status_chip_line(state, &rendered_actions)).style(bg_style),
             Rect {
                 x: first.x,
-                y: region.y,
-                width: region.right().saturating_sub(first.x),
+                y: action_region.y,
+                width: action_region.right().saturating_sub(first.x),
                 height: 1,
             },
         );

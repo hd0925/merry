@@ -427,7 +427,7 @@ mod tests {
             None
         }
 
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "gpt-test".to_owned(),
             Keymap::default(),

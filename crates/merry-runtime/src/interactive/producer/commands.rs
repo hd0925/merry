@@ -187,6 +187,19 @@ impl InteractiveProducer {
                     ack_sender,
                 })
             }
+            InteractiveCommand::GenerateSessionRecap {
+                with_next_step,
+                ack_sender,
+            } => {
+                if mode != CommandHandlingMode::Waiting {
+                    let _ = ack_sender.send(Err(InteractiveError::RecapRequiresIdle));
+                    return Some(CommandDecision::Continue);
+                }
+                Some(CommandDecision::RunSessionRecap {
+                    with_next_step,
+                    ack_sender,
+                })
+            }
             InteractiveCommand::SetPlanMode {
                 enabled,
                 ack_sender,

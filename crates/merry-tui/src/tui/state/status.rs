@@ -1,6 +1,6 @@
 //! Status text, active phase labels, and elapsed-time formatting for [`TuiState`].
 
-use super::TuiState;
+use super::{ToolActivity, TuiState};
 use crate::tui::{state::TimelineItem, status::format_session_usage_full};
 use merry::events::InteractiveRunState;
 use std::time::{Duration, Instant};
@@ -59,12 +59,31 @@ impl TuiState {
             InteractiveRunState::RunningModel => match self.timeline.last() {
                 Some(TimelineItem::Thinking { elapsed: None, .. }) => "Thinking…",
                 Some(TimelineItem::Assistant { .. }) => "Responding…",
-                _ => "Working…",
+                _ => self.tool_activity_label().unwrap_or("Working…"),
             },
-            InteractiveRunState::RunningTool => "Working…",
+            InteractiveRunState::RunningTool => self.tool_activity_label().unwrap_or("Working…"),
             InteractiveRunState::Interrupting => "Stopping…",
             InteractiveRunState::WaitingForInput => "Ready",
             InteractiveRunState::Closed => "Closed",
+        }
+    }
+
+    /// Phase label for the tool work that is still running.
+    ///
+    /// Returns `None` when no tool row is active, so callers can tell "no
+    /// activity to name" apart from the catch-all `Working…` label. Mixed
+    /// concurrent kinds also return `None` rather than claiming one tool that
+    /// may already have finished.
+    pub(crate) fn tool_activity_label(&self) -> Option<&'static str> {
+        let mut activities = self.timeline.iter().filter_map(|item| match item {
+            TimelineItem::ToolRunning { activity, .. } => Some(*activity),
+            _ => None,
+        });
+        let first = activities.next()?;
+        if activities.all(|activity| activity == first) {
+            Some(tool_activity_phase_label(first))
+        } else {
+            None
         }
     }
 
@@ -116,5 +135,16 @@ fn format_elapsed(elapsed: Duration) -> String {
         format!("{total_minutes}m {seconds:02}s")
     } else {
         format!("{hours}h {minutes:02}m {seconds:02}s")
+    }
+}
+
+/// Status-bar wording for a tool activity kind.
+const fn tool_activity_phase_label(activity: ToolActivity) -> &'static str {
+    match activity {
+        ToolActivity::Reading => "Reading…",
+        ToolActivity::Searching => "Searching…",
+        ToolActivity::Editing => "Editing…",
+        ToolActivity::Running => "Running…",
+        ToolActivity::Other => "Working…",
     }
 }

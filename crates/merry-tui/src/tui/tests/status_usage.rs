@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn projector_updates_queue_preview_and_usage_without_timeline_noise() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -82,7 +82,7 @@ fn context_shows_actual_input_over_safe_window_regardless_of_compaction_metadata
             ..compaction
         }),
     ] {
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "model".to_owned(),
             Keymap::default(),
@@ -112,7 +112,7 @@ fn context_shows_actual_input_over_safe_window_regardless_of_compaction_metadata
 
 #[test]
 fn narrow_header_preserves_context_pressure_before_secondary_usage() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/home/alice/source/rust/merry".into(),
         "gpt-5.6-sol xhigh".to_owned(),
         Keymap::default(),
@@ -143,7 +143,7 @@ fn narrow_header_preserves_context_pressure_before_secondary_usage() {
 
 #[test]
 fn narrow_header_counts_wide_characters_when_preserving_context() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/home/用户/项目/非常长的中文目录/merry".into(),
         "模型-gpt-5.6-超高".to_owned(),
         Keymap::default(),
@@ -173,7 +173,7 @@ fn narrow_header_counts_wide_characters_when_preserving_context() {
 
 #[test]
 fn status_text_compacts_large_usage_counts_but_keeps_last_in_out_visible() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -197,7 +197,7 @@ fn status_text_compacts_large_usage_counts_but_keeps_last_in_out_visible() {
 
 #[test]
 fn status_text_shows_model_reasoning_effort() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-5.5".to_owned(),
         Keymap::default(),
@@ -210,7 +210,7 @@ fn status_text_shows_model_reasoning_effort() {
 
 #[test]
 fn status_text_shows_compact_merry_shuttle_and_elapsed_while_running() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -246,7 +246,7 @@ fn status_text_shows_compact_merry_shuttle_and_elapsed_while_running() {
 
 #[test]
 fn status_text_uses_quiet_ready_label_when_waiting() {
-    let state = TuiState::new(
+    let state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -261,7 +261,7 @@ fn status_text_uses_quiet_ready_label_when_waiting() {
 
 #[test]
 fn interaction_status_keeps_completed_run_elapsed_after_returning_ready() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

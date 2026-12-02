@@ -46,6 +46,7 @@ mod process_background_tool;
 mod process_tool;
 mod profile;
 mod prompt;
+mod recap;
 mod runtime;
 #[cfg(test)]
 mod schema_contract;

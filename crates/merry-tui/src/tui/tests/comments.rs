@@ -12,7 +12,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{buffer::Buffer, layout::Position, layout::Size, style::Modifier};
 
 fn state(markdown: &str) -> TuiState {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),
@@ -337,7 +337,7 @@ fn each_saved_quote_gets_its_own_mark_and_a_click_works_after_leaving() {
 
 #[test]
 fn a_pinned_user_quote_stays_highlighted_and_can_be_edited() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "test".into(),
         Keymap::default(),

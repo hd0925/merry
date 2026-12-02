@@ -10,6 +10,21 @@
 //! (plus optional `merry-web`), staying free of CLI argument parsing (`clap`),
 //! process-global logging initialization, and platform ACL FFI.
 
+/// Crate version shown by the startup banner.
+pub const RELEASE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Commit the binary was built from, shown next to the version.
+///
+/// `build.rs` resolves it from git and appends `-dirty` when the working tree
+/// had uncommitted changes; builds outside a git checkout read `unknown`.
+pub const BUILD_COMMIT: &str = env!("MERRY_BUILD_COMMIT");
+
+/// Wall-clock build time, as `YYYY-MM-DD HH:MM:SS UTC`.
+///
+/// Stamped by `build.rs` so the startup banner distinguishes binaries built
+/// from the same commit, and so a stale binary is visible at a glance.
+pub const BUILD_TIME: &str = env!("MERRY_BUILD_TIME");
+
 mod session;
 mod tui;
 #[cfg(feature = "web")]

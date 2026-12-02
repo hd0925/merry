@@ -218,7 +218,7 @@ mod tests {
     }
 
     fn detached_state() -> TuiState {
-        let mut state = TuiState::new(
+        let mut state = TuiState::new_legacy(
             "/repo".into(),
             "gpt-test".into(),
             crate::tui::keymap::Keymap::default(),

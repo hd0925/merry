@@ -117,6 +117,7 @@ impl TuiState {
         if is_active && !was_active {
             self.stop_feedback = StopFeedbackState::Idle;
             self.unseen_turn_outcome = None;
+            self.auto_recap_requested = false;
             self.active_run_started_at = Some(now);
             if self.is_timeline_detached() {
                 self.timeline_review_last_activity = Some(tokio::time::Instant::now());

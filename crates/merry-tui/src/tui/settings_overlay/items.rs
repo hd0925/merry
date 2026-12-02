@@ -58,6 +58,7 @@ impl SettingsCategory {
                 SettingItem::TransparentBackground,
                 SettingItem::Animations,
                 SettingItem::BrandMark,
+                SettingItem::StartupBanner,
                 SettingItem::MaxReadingWidth,
                 SettingItem::TextSizing,
                 SettingItem::HeaderItem(HeaderItemKind::Workspace),
@@ -90,6 +91,7 @@ impl SettingsCategory {
                 SettingItem::AutoCompaction,
                 SettingItem::ContextStrategy,
                 SettingItem::RetainedModelTurns,
+                SettingItem::AutoSessionRecap,
             ],
             Self::Agents => &[
                 SettingItem::Subagents,
@@ -161,6 +163,7 @@ pub(crate) enum SettingItem {
     TransparentBackground,
     Animations,
     BrandMark,
+    StartupBanner,
     MaxReadingWidth,
     TextSizing,
     HeaderItem(HeaderItemKind),
@@ -180,6 +183,7 @@ pub(crate) enum SettingItem {
     ManageProviders,
     ContextWindow,
     AutoCompaction,
+    AutoSessionRecap,
     ContextStrategy,
     RetainedModelTurns,
     Subagents,
@@ -214,6 +218,7 @@ impl SettingItem {
             | Self::TransparentBackground
             | Self::Animations
             | Self::BrandMark
+            | Self::StartupBanner
             | Self::MaxReadingWidth
             | Self::TextSizing
             | Self::HeaderItem(_) => SettingsCategory::Appearance,
@@ -233,6 +238,7 @@ impl SettingItem {
             | Self::ManageProviders => SettingsCategory::Models,
             Self::ContextWindow
             | Self::AutoCompaction
+            | Self::AutoSessionRecap
             | Self::ContextStrategy
             | Self::RetainedModelTurns => SettingsCategory::Context,
             Self::Subagents
@@ -267,6 +273,7 @@ impl SettingItem {
             Self::TransparentBackground => "Transparent bg",
             Self::Animations => "Animations",
             Self::BrandMark => "Brand mark",
+            Self::StartupBanner => "Startup banner",
             Self::MaxReadingWidth => "Max reading width",
             Self::TextSizing => "Text sizing",
             Self::HeaderItem(HeaderItemKind::Workspace) => "Header: workspace",
@@ -275,6 +282,7 @@ impl SettingItem {
             Self::HeaderItem(HeaderItemKind::Cache) => "Header: cache",
             Self::HeaderItem(HeaderItemKind::Rate) => "Header: rate",
             Self::HeaderItem(HeaderItemKind::Tokens) => "Header: tokens",
+            Self::HeaderItem(HeaderItemKind::Version) => "Header: version",
             Self::MouseScrollLines => "Mouse scroll lines",
             Self::ShowSuccessfulCommandOutput => "Command output preview",
             Self::CopyButtonPosition => "Copy button",
@@ -293,6 +301,7 @@ impl SettingItem {
             Self::AutoCompaction => "Auto compaction",
             Self::ContextStrategy => "Context strategy",
             Self::RetainedModelTurns => "Retained model turns",
+            Self::AutoSessionRecap => "Auto session recap",
             Self::Subagents => "Subagents",
             Self::MaxThreads => "Max threads",
             Self::SubagentLimitBehavior => "Thread limit policy",
@@ -346,6 +355,9 @@ impl SettingItem {
             }
             Self::Animations => "Enable smooth timeline scroll and activity shimmer animations.",
             Self::BrandMark => "Header brand glyph style (emoji or snowflake).",
+            Self::StartupBanner => {
+                "Show the brand logo, version, and workspace card at session start."
+            }
             Self::MaxReadingWidth => {
                 "Maximum column width for prose wrapping (0 = unlimited, or 40..240)."
             }
@@ -399,6 +411,9 @@ impl SettingItem {
             Self::AutoCompaction => "Automatically compact older history before hitting limits.",
             Self::ContextStrategy => "How aggressively automatic compaction summarizes old turns.",
             Self::RetainedModelTurns => "Recent model turns kept verbatim after compaction.",
+            Self::AutoSessionRecap => {
+                "Summarize where the session stands after each completed turn."
+            }
             Self::Subagents => "Allow spawning delegated child subagents during this session.",
             Self::MaxThreads => "Maximum concurrent subagent threads allowed at once.",
             Self::SubagentLimitBehavior => "Whether new subagents queue or fail at the thread cap.",
@@ -516,6 +531,7 @@ impl SettingItem {
                     | Self::TransparentBackground
                     | Self::Animations
                     | Self::BrandMark
+                    | Self::StartupBanner
                     | Self::MaxReadingWidth
                     | Self::TextSizing
                     | Self::HeaderItem(_)

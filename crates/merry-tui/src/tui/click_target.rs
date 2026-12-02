@@ -7,7 +7,7 @@ use crate::tui::{
     keymap::KeyAction,
     layout::{BottomPaneHeights, TimelineRects, cockpit_layout},
     overlay_render::overlay_pointer,
-    render::{self, STATUS_HEIGHT},
+    render::{self, status_height},
     state::TuiState,
 };
 use ratatui::{
@@ -79,7 +79,8 @@ pub(crate) fn pointer_target(state: &TuiState, size: Size, position: Position) -
     }
 
     let rects = cockpit_rects(size, state);
-    if let Some(action) = status_action_at(state, rects.status, position) {
+    let (_, status_action_region) = render::status_dock_rows(rects.status);
+    if let Some(action) = status_action_at(state, status_action_region, position) {
         return PointerTarget::Status(action);
     }
     if header_model_rect(rects.header, state).is_some_and(|model| model.contains(position)) {
@@ -112,7 +113,7 @@ fn cockpit_rects(size: Size, state: &TuiState) -> TimelineRects {
             queue: pane_heights.queue,
             completion: pane_heights.completion,
             input: pane_heights.input,
-            status: STATUS_HEIGHT,
+            status: status_height(state),
         },
     )
 }

@@ -300,6 +300,12 @@ pub struct TuiPreferences {
     pub mouse_scroll_lines: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show_successful_command_output: Option<bool>,
+    /// Whether the startup banner with the brand logo and version is shown.
+    ///
+    /// The durable field is `startup_banner`; `TuiSettings` reads it with
+    /// `#[serde(default)]` so preferences written before it existed still load.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startup_banner: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_button_position: Option<CopyButtonPosition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -318,6 +324,9 @@ pub struct TuiPreferences {
     pub context_window_tokens: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_compaction_enabled: Option<bool>,
+    /// Whether an automatic recap line is generated after each completed turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_session_recap: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compaction_strategy: Option<CompactionStrategy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -350,6 +359,7 @@ impl Default for TuiPreferences {
             header_items: None,
             mouse_scroll_lines: None,
             show_successful_command_output: None,
+            startup_banner: None,
             copy_button_position: None,
             provider: None,
             provider_states: BTreeMap::new(),
@@ -359,6 +369,7 @@ impl Default for TuiPreferences {
             subagent_roles: BTreeMap::new(),
             context_window_tokens: None,
             auto_compaction_enabled: None,
+            auto_session_recap: None,
             compaction_strategy: None,
             retained_model_turns: None,
             subagents_enabled: None,

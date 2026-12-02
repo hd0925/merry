@@ -12,7 +12,7 @@ use crate::{
 use merry_llm::GenerationConfig;
 
 /// Compiles the session and budgets the destination request for manual compaction.
-pub(super) async fn manual_compaction_budget(
+pub(crate) async fn manual_compaction_budget(
     inner: &RuntimeInner,
     policy: CitationCompactionPolicy,
 ) -> Result<CompactionRequestBudget, RuntimeError> {

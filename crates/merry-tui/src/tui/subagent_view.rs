@@ -497,6 +497,7 @@ fn fresh_child_state(template: &TuiState) -> TuiState {
         template.keymap().clone(),
         template.theme().clone(),
     )
+    .with_startup_banner(false)
     .with_successful_command_output(template.show_successful_command_output())
     .with_copy_button_position(template.copy_button_position())
     .with_brand_mark(template.brand_mark())

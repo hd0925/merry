@@ -42,6 +42,10 @@ pub struct TuiSessionMetadata {
     pub last_active_at_unix_ms: u128,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub topic: Option<String>,
+    /// Set once the person renames the session, so generated topics and
+    /// save-on-exit stop replacing the chosen name.
+    #[serde(default)]
+    pub topic_renamed: bool,
     pub model: Option<String>,
     pub reasoning_effort: Option<String>,
     #[serde(default)]
@@ -56,6 +60,7 @@ impl TuiSessionMetadata {
             created_at_unix_ms: now_unix_ms,
             last_active_at_unix_ms: now_unix_ms,
             topic: None,
+            topic_renamed: false,
             model: None,
             reasoning_effort: None,
             headless: false,
@@ -182,8 +187,20 @@ impl TuiSessionStore {
             }
             let meta_path = entry.path().join(META_FILE);
             let metadata = match fs::read(&meta_path) {
-                Ok(bytes) => serde_json::from_slice::<TuiSessionMetadata>(&bytes)
-                    .map_err(|source| json_error(&meta_path, source))?,
+                Ok(bytes) => match serde_json::from_slice::<TuiSessionMetadata>(&bytes) {
+                    Ok(metadata) => metadata,
+                    // One unreadable file must not make the whole picker
+                    // unusable. The session is skipped and the reason is
+                    // recorded so a schema drift stays diagnosable.
+                    Err(source) => {
+                        tracing::warn!(
+                            path = %meta_path.display(),
+                            error = %source,
+                            "skipping session with unreadable metadata"
+                        );
+                        continue;
+                    }
+                },
                 Err(source) if source.kind() == io::ErrorKind::NotFound => continue,
                 Err(source) => return Err(io_error(meta_path, source)),
             };
@@ -240,10 +257,53 @@ mod tests {
     }
 
     #[test]
+    fn metadata_written_with_a_rename_parses_back() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let store = TuiSessionStore::new(temp.path().to_path_buf());
+        let workspace = PathBuf::from("/repo");
+        let session = session_id("renamed-session");
+        write_state_placeholder(&store, &session);
+        let mut metadata = TuiSessionMetadata::new(session.clone(), workspace.clone(), 10);
+        metadata.topic = Some("Investigate Ark drop".to_owned());
+        metadata.topic_renamed = true;
+        store.write_metadata(&metadata).expect("metadata writes");
+
+        let listed = store
+            .sessions_for_workspace(&workspace)
+            .expect("listing must accept the rename flag");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].topic.as_deref(), Some("Investigate Ark drop"));
+        assert!(listed[0].topic_renamed);
+    }
+
+    #[test]
     fn session_store_lists_current_workspace_sessions_by_last_active_time() {
         let temp = tempfile::tempdir().expect("tempdir");
         let store = TuiSessionStore::new(temp.path().to_path_buf());
         let workspace = PathBuf::from("/repo");
+
+        // A future schema field must not hide every other session from the
+        // picker; the unreadable one is skipped and the rest still list.
+        let unreadable = session_id("unreadable-session");
+        write_state_placeholder(&store, &unreadable);
+        let mut unreadable_metadata =
+            TuiSessionMetadata::new(unreadable.clone(), workspace.clone(), 1);
+        unreadable_metadata.mark_active(2);
+        let mut unreadable_value =
+            serde_json::to_value(&unreadable_metadata).expect("metadata serializes");
+        unreadable_value
+            .as_object_mut()
+            .expect("metadata is an object")
+            .insert(
+                "field_from_a_future_schema".to_owned(),
+                serde_json::Value::Bool(true),
+            );
+        fs::write(
+            store.metadata_path(&unreadable),
+            serde_json::to_vec(&unreadable_value).expect("metadata serializes"),
+        )
+        .expect("unreadable metadata writes");
+
         let other_workspace = PathBuf::from("/other");
         let old_session = session_id("old-session");
         write_state_placeholder(&store, &old_session);

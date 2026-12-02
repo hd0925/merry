@@ -288,7 +288,7 @@ fn build_telemetry_segments(
                     dim: false,
                 });
             }
-            HeaderItemKind::Workspace | HeaderItemKind::Model => {}
+            HeaderItemKind::Workspace | HeaderItemKind::Model | HeaderItemKind::Version => {}
         }
     }
     segments

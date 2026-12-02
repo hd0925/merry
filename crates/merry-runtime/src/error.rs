@@ -375,6 +375,21 @@ pub enum RuntimeError {
         message: String,
     },
 
+    /// The recap model request could not be assembled.
+    #[error("session recap model request is invalid: {message}")]
+    RecapModel {
+        /// Actionable request or model-stream diagnostic.
+        message: String,
+    },
+
+    /// The recap model answered with no usable sentence.
+    #[error("session recap model returned no usable text")]
+    RecapModelEmpty,
+
+    /// A session recap was requested while another phase owned the runtime.
+    #[error("session recap requires an idle runtime")]
+    RecapRequiresIdle,
+
     /// A host-bridged hook invocation is still pending and must be resolved before reading further messages.
     #[error("agent run for session {session_id} has pending hook invocation {invocation_id}")]
     AgentRunHookInvocationPending {
@@ -480,6 +495,9 @@ impl RuntimeError {
             Self::CompactionModelTruncated { .. } => "compaction_model_truncated",
             Self::CompactionModelSetup { .. } => "compaction_model_setup",
             Self::CompactionModelStream { .. } => "compaction_model_stream",
+            Self::RecapModel { .. } => "recap_model",
+            Self::RecapModelEmpty => "recap_model_empty",
+            Self::RecapRequiresIdle => "recap_requires_idle",
             Self::AgentRunHookInvocationPending { .. } => "agent_run_hook_invocation_pending",
             Self::NoPendingAgentRunHookInvocation { .. } => "no_pending_agent_run_hook_invocation",
             Self::HookInvocationIdMismatch { .. } => "hook_invocation_id_mismatch",

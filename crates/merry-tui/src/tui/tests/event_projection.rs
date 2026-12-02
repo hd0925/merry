@@ -14,7 +14,7 @@ use serde_json::json;
 
 #[test]
 fn projector_renders_assistant_text_as_primary_timeline_item() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -40,7 +40,7 @@ fn projector_renders_assistant_text_as_primary_timeline_item() {
 
 #[test]
 fn projector_rebuilds_resume_transcript_history() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -103,7 +103,7 @@ fn projector_rebuilds_resume_transcript_history() {
 
 #[test]
 fn projector_updates_streaming_assistant_delta_until_final_message() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -151,7 +151,7 @@ fn projector_updates_streaming_assistant_delta_until_final_message() {
 
 #[test]
 fn projector_resets_streaming_assistant_after_terminal_error() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -200,7 +200,7 @@ fn projector_resets_streaming_assistant_after_terminal_error() {
 
 #[test]
 fn projector_discards_streaming_assistant_on_model_retry_scheduled() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -258,7 +258,7 @@ fn projector_discards_streaming_assistant_on_model_retry_scheduled() {
 
 #[test]
 fn projector_replaces_compaction_progress_with_a_durable_timeline_trace() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -297,8 +297,46 @@ fn projector_replaces_compaction_progress_with_a_durable_timeline_trace() {
 }
 
 #[test]
+fn projector_appends_a_session_recap_line_without_touching_the_transcript() {
+    let mut state = TuiState::new_legacy(
+        "/repo".into(),
+        "gpt-test".to_owned(),
+        Keymap::default(),
+        TuiTheme::default(),
+    );
+    let mut projector = TuiProjector::default();
+
+    projector.apply(
+        RuntimeEvent::AssistantMessage {
+            text: "完成改动".to_owned(),
+            source: source(),
+        },
+        &mut state,
+    );
+    projector.apply(
+        RuntimeEvent::SessionRecap {
+            text: "改完了 parser 的两个入口，下一步跑全量测试。".to_owned(),
+            source: source(),
+        },
+        &mut state,
+    );
+
+    assert_eq!(
+        state.timeline(),
+        [
+            TimelineItem::Assistant {
+                text: "完成改动".to_owned()
+            },
+            TimelineItem::Recap {
+                text: "改完了 parser 的两个入口，下一步跑全量测试。".to_owned()
+            },
+        ]
+    );
+}
+
+#[test]
 fn projector_replaces_compaction_progress_with_failure() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -338,7 +376,7 @@ fn projector_replaces_compaction_progress_with_failure() {
 
 #[test]
 fn projector_replaces_compaction_progress_with_cancellation() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -369,7 +407,7 @@ fn projector_replaces_compaction_progress_with_cancellation() {
 
 #[test]
 fn projector_projects_accepted_user_input_into_timeline() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -398,7 +436,7 @@ fn projector_projects_accepted_user_input_into_timeline() {
 
 #[test]
 fn projector_confirms_local_echo_without_duplicate_user_line() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -434,7 +472,7 @@ fn projector_confirms_local_echo_without_duplicate_user_line() {
 
 #[test]
 fn projector_finishes_replayed_reasoning_so_resumed_thoughts_are_foldable() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "deepseek-reasoner".to_owned(),
         Keymap::default(),

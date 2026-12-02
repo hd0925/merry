@@ -160,6 +160,30 @@ impl ScriptedProvider {
             .expect("request mutex should not be poisoned")
             .clone()
     }
+
+    /// Waits until the automatic recap request has reached the provider.
+    ///
+    /// The recap is a background request spawned after the turn settles, so a
+    /// caller that asserts on the total request count would otherwise race it.
+    pub async fn wait_for_recap_request(&self) {
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let saw_recap = self.recorded_requests().iter().any(|request| {
+                request
+                    .input()
+                    .iter()
+                    .any(|item| format!("{item:?}").contains("<merry_conversation>"))
+            });
+            if saw_recap {
+                return;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "the automatic recap request never reached the provider"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    }
 }
 
 impl ModelProvider for ScriptedProvider {

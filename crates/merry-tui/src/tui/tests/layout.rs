@@ -13,7 +13,7 @@ use ratatui::style::Modifier;
 
 #[test]
 fn renderer_highlights_complete_image_placeholders_in_the_composer() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -36,7 +36,7 @@ fn renderer_highlights_complete_image_placeholders_in_the_composer() {
 
 #[test]
 fn renderer_shows_status_timeline_queue_and_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -76,7 +76,7 @@ fn renderer_shows_status_timeline_queue_and_input() {
 
 #[test]
 fn renderer_uses_one_timeline_without_permanent_side_rails() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -121,7 +121,7 @@ fn renderer_uses_one_timeline_without_permanent_side_rails() {
 
 #[test]
 fn renderer_keeps_medium_terminal_focused_on_the_timeline() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -145,7 +145,7 @@ fn renderer_keeps_medium_terminal_focused_on_the_timeline() {
 
 #[test]
 fn renderer_keeps_bottom_queue_on_narrow_terminal() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -172,7 +172,7 @@ fn renderer_keeps_bottom_queue_on_narrow_terminal() {
 
 #[test]
 fn narrow_chat_shows_read_result_preview() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -192,7 +192,7 @@ fn narrow_chat_shows_read_result_preview() {
 
 #[test]
 fn standard_width_keeps_timeline_as_the_content_surface() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -214,7 +214,7 @@ fn standard_width_keeps_timeline_as_the_content_surface() {
 
 #[test]
 fn renderer_preserves_user_message_newlines() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -234,7 +234,7 @@ fn renderer_preserves_user_message_newlines() {
 
 #[test]
 fn renderer_places_terminal_cursor_inside_input() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -254,7 +254,7 @@ fn renderer_places_terminal_cursor_inside_input() {
 
 #[test]
 fn renderer_places_terminal_cursor_on_multiline_input_row() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -275,7 +275,7 @@ fn renderer_places_terminal_cursor_on_multiline_input_row() {
 
 #[test]
 fn renderer_shows_user_input_in_timeline() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -312,7 +312,7 @@ fn renderer_shows_user_input_in_timeline() {
 
 #[test]
 fn renderer_hides_empty_queue_panel_to_preserve_timeline_space() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -330,7 +330,7 @@ fn renderer_hides_empty_queue_panel_to_preserve_timeline_space() {
 
 #[test]
 fn renderer_scrolls_timeline_viewport() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -356,7 +356,7 @@ fn renderer_scrolls_timeline_viewport() {
 
 #[test]
 fn cockpit_wide_timeline_scroll_still_changes_chat_viewport() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -379,7 +379,7 @@ fn cockpit_wide_timeline_scroll_still_changes_chat_viewport() {
 
 #[test]
 fn renderer_review_user_input_starts_viewport_at_selected_user_turn() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -415,7 +415,7 @@ fn renderer_review_user_input_starts_viewport_at_selected_user_turn() {
 
 #[test]
 fn cockpit_wide_cursor_remains_inside_input_with_cjk_text() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -434,7 +434,7 @@ fn cockpit_wide_cursor_remains_inside_input_with_cjk_text() {
 
 #[test]
 fn renderer_does_not_underline_cjk_strong_text_in_nested_lists() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -460,7 +460,7 @@ fn renderer_does_not_underline_cjk_strong_text_in_nested_lists() {
 
 #[test]
 fn renderer_ellipsizes_queue_items_to_region_width() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -487,7 +487,7 @@ fn renderer_ellipsizes_queue_items_to_region_width() {
 
 #[test]
 fn queue_preview_truncates_long_content_on_narrow_terminal() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -512,7 +512,7 @@ fn queue_preview_truncates_long_content_on_narrow_terminal() {
 
 #[test]
 fn very_short_terminal_keeps_input_visible() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo/merry".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -528,7 +528,7 @@ fn very_short_terminal_keeps_input_visible() {
 
 #[test]
 fn renderer_keeps_input_region_stable_when_queue_count_changes() {
-    let mut one_item_state = TuiState::new(
+    let mut one_item_state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -542,7 +542,7 @@ fn renderer_keeps_input_region_stable_when_queue_count_changes() {
         }],
         paused: false,
     });
-    let mut three_item_state = TuiState::new(
+    let mut three_item_state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -585,7 +585,7 @@ fn renderer_keeps_input_region_stable_when_queue_count_changes() {
 
 #[test]
 fn renderer_keeps_timeline_visible_when_bottom_panes_are_taller_than_short_window() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),
@@ -642,7 +642,7 @@ fn pending_queue_click_to_edit_pauses_auto_send_and_enter_saves_and_resumes() {
     };
     use ratatui::layout::{Position, Size};
 
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         "/repo".into(),
         "gpt-test".to_owned(),
         Keymap::default(),

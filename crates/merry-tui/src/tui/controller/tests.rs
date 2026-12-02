@@ -1,6 +1,7 @@
 use super::{
-    CoalescedTerminalEvent, TUI_REFRESH_INTERVAL, coalesce_terminal_events, derive_tui_herdr_state,
-    derive_tui_program_status, drain_background_tasks, new_refresh_interval,
+    CoalescedTerminalEvent, TUI_REFRESH_INTERVAL, auto_recap_applies, coalesce_terminal_events,
+    derive_tui_herdr_state, derive_tui_program_status, drain_background_tasks,
+    new_refresh_interval,
 };
 use crate::herdr::HerdrState;
 use crate::permission_prompt::PermissionReviewView;
@@ -15,6 +16,40 @@ use std::path::PathBuf;
 use tokio::{sync::oneshot, task::JoinSet, time};
 
 mod selection_scroll;
+
+#[test]
+fn auto_recap_needs_a_settled_turn_an_empty_draft_and_its_setting() {
+    let mut state = TuiState::new_legacy(
+        "/repo".into(),
+        "gpt-test".to_owned(),
+        Keymap::default(),
+        TuiTheme::default(),
+    );
+    state.retire_startup_banner();
+
+    // A turn that has not settled yet never triggers a recap.
+    assert!(!auto_recap_applies(&state, false));
+    // A settled turn with the setting on and an empty draft does.
+    assert!(auto_recap_applies(&state, true));
+
+    // Unsent draft text suppresses it: the human is still writing.
+    state.insert_input_str("half a sentence");
+    assert!(!auto_recap_applies(&state, true));
+    state.clear_input();
+
+    // One turn spawns at most one request.
+    state.mark_auto_recap_requested();
+    assert!(!auto_recap_applies(&state, true));
+    state.set_run_state(merry::events::InteractiveRunState::RunningModel);
+    state.set_run_state(merry::events::InteractiveRunState::WaitingForInput);
+    assert!(auto_recap_applies(&state, true));
+
+    // The setting turns it off outright.
+    let mut preferences = crate::tui::preferences::TuiPreferences::default();
+    preferences.auto_session_recap = Some(false);
+    state.replace_preferences(preferences);
+    assert!(!auto_recap_applies(&state, true));
+}
 
 #[test]
 fn coalesces_wheel_bursts_into_single_notch_without_amplification() {
@@ -134,12 +169,13 @@ async fn background_shutdown_reports_failure_after_awaiting_remaining_tasks() {
 
 #[test]
 fn derives_herdr_state_across_idle_working_permission_and_plan_review() {
-    let mut state = TuiState::new(
+    let mut state = TuiState::new_legacy(
         PathBuf::from("/repo"),
         "gpt-test".to_owned(),
         Keymap::default(),
         TuiTheme::default(),
     );
+    state.retire_startup_banner();
     assert_eq!(derive_tui_herdr_state(&state), (HerdrState::Idle, None));
 
     state.project_local_run_start();
@@ -186,13 +222,74 @@ fn derives_herdr_state_across_idle_working_permission_and_plan_review() {
 }
 
 #[test]
-fn derives_osc7501_program_status_across_run_lifecycle_and_acknowledgement() {
-    let mut state = TuiState::new(
+fn named_tool_activity_rides_the_working_state_and_mixed_kinds_fall_back() {
+    let mut state = TuiState::new_legacy(
         PathBuf::from("/repo"),
         "gpt-test".to_owned(),
         Keymap::default(),
         TuiTheme::default(),
     );
+    state.retire_startup_banner();
+    state.project_local_run_start();
+    state.set_run_state(merry::events::InteractiveRunState::RunningTool);
+    let running_tool = |activity, title: &str| crate::tui::state::TimelineItem::ToolRunning {
+        activity,
+        title: title.to_owned(),
+        detail: String::new(),
+        started_at: tokio::time::Instant::now(),
+        expanded: false,
+    };
+
+    // A single named activity rides the `working` state as its message.
+    state.push_timeline_item(running_tool(
+        crate::tui::state::ToolActivity::Reading,
+        "Read",
+    ));
+    assert_eq!(
+        derive_tui_herdr_state(&state),
+        (HerdrState::Working, Some("Reading…".to_owned()))
+    );
+    assert_eq!(
+        derive_tui_program_status(&state),
+        ProgramStatusReport::working_with_message("Reading…")
+    );
+
+    // A second, different kind means no single label can be claimed.
+    state.push_timeline_item(running_tool(
+        crate::tui::state::ToolActivity::Running,
+        "Ran",
+    ));
+    assert_eq!(derive_tui_herdr_state(&state), (HerdrState::Working, None));
+    assert_eq!(
+        derive_tui_program_status(&state),
+        ProgramStatusReport::working()
+    );
+
+    // Once the rows finish, the activity stops applying.
+    let finished = crate::tui::state::TimelineItem::Muted {
+        title: "Read".to_owned(),
+        detail: String::new(),
+    };
+    for index in (0..state.timeline().len()).rev() {
+        if matches!(
+            state.timeline()[index],
+            crate::tui::state::TimelineItem::ToolRunning { .. }
+        ) {
+            state.replace_timeline_item(index, finished.clone());
+        }
+    }
+    assert_eq!(derive_tui_herdr_state(&state), (HerdrState::Working, None));
+}
+
+#[test]
+fn derives_osc7501_program_status_across_run_lifecycle_and_acknowledgement() {
+    let mut state = TuiState::new_legacy(
+        PathBuf::from("/repo"),
+        "gpt-test".to_owned(),
+        Keymap::default(),
+        TuiTheme::default(),
+    );
+    state.retire_startup_banner();
     assert_eq!(
         derive_tui_program_status(&state),
         ProgramStatusReport::idle()
