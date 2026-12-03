@@ -23,7 +23,12 @@ use tokio_util::sync::CancellationToken;
 pub const RECAP_MAX_CHARS: usize = 400;
 
 /// Output-token ceiling reserved for the recap sentence.
-const RECAP_MAX_OUTPUT_TOKENS: u64 = 256;
+///
+/// The recap itself stays under [`RECAP_MAX_CHARS`], but reasoning models can
+/// spend their budget thinking before the sentence arrives, so the ceiling
+/// keeps headroom for that instead of surfacing a `Length` finish as a recap
+/// failure.
+const RECAP_MAX_OUTPUT_TOKENS: u64 = 1024;
 
 /// Upper bound on rendered conversation characters sent to the recap model.
 const RECAP_MAX_CONVERSATION_CHARS: usize = 24_000;
@@ -223,7 +228,21 @@ pub(crate) struct RecapModelFailure(String);
 
 impl From<ModelCompletionError> for RecapModelFailure {
     fn from(error: ModelCompletionError) -> Self {
-        Self(format!("{error:?}"))
+        Self(match error {
+            ModelCompletionError::Cancelled => "recap model call was cancelled".to_owned(),
+            ModelCompletionError::Setup { message, .. }
+            | ModelCompletionError::Stream { message, .. } => message,
+            ModelCompletionError::ToolCallRequested => "recap model requested a tool".to_owned(),
+            ModelCompletionError::NonStopFinish { finish_reason, .. } => {
+                format!("recap model finished with {finish_reason:?}")
+            }
+            ModelCompletionError::NotSingleText => {
+                "recap model did not return one text answer".to_owned()
+            }
+            ModelCompletionError::EndedBeforeCompletion => {
+                "recap model stream ended early".to_owned()
+            }
+        })
     }
 }
 
@@ -242,6 +261,7 @@ impl From<RuntimeError> for RecapModelFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use merry_llm::FinishReason;
 
     #[test]
     fn recap_line_collapses_multiline_prose() {
@@ -300,5 +320,25 @@ mod tests {
         let long = "step ".repeat(120);
         let suggestion = clean_next_step(&long).expect("long prose still yields a line");
         assert!(suggestion.chars().count() <= NEXT_STEP_MAX_CHARS);
+    }
+
+    #[test]
+    fn recap_request_reserves_reasoning_headroom_over_the_recap_line() {
+        let model = ModelName::new("test/model").expect("valid model name");
+        let directive = recap_directive("user: fix the parser").expect("directive builds");
+        let request = recap_request(&model, &directive).expect("request builds");
+        // A recap line stays under RECAP_MAX_CHARS, but reasoning models can
+        // spend the output budget thinking first; the ceiling must leave
+        // headroom for that instead of failing the recap on a Length finish.
+        assert_eq!(request.generation().max_output_tokens(), Some(1024));
+    }
+
+    #[test]
+    fn non_stop_finish_maps_to_a_human_message_not_debug_output() {
+        let failure = RecapModelFailure::from(ModelCompletionError::NonStopFinish {
+            finish_reason: FinishReason::Length,
+            finish_detail: None,
+        });
+        assert_eq!(failure.0, "recap model finished with Length");
     }
 }
